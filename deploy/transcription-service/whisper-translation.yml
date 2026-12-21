@@ -3,6 +3,7 @@ services:
         image: localhost/faceonn-whisper:latest
         restart: unless-stopped
         environment:
+            - INPUT_SAMPLE_RATE=16000
             - WHISPER_MODEL_SIZE=small
             - WHISPER_INTERIM_MODEL_SIZE=base
             - WHISPER_COMPUTE_TYPE=int8
@@ -10,7 +11,7 @@ services:
             - WHISPER_NUM_WORKERS=1
             - INTERIM_INTERVAL_MS=1400
             - PAUSE_END_MS=600
-            - VAD_THRESHOLD=0.38
+            - VAD_THRESHOLD=0.30
             - PRE_ROLL_FRAMES=15
             - LIBRETRANSLATE_URL=http://libretranslate:5000/translate
         volumes:

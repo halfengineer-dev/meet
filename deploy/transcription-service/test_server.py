@@ -61,9 +61,17 @@ class TestTextAndScriptHelpers(unittest.TestCase):
 
 
 class TestAudioDecimationAndSessionReset(unittest.TestCase):
+    def test_pcm_16k_direct_and_odd_byte_tail(self):
+        t = np.arange(TARGET_SAMPLE_RATE, dtype=np.float32) / TARGET_SAMPLE_RATE
+        sine = (np.sin(2 * np.pi * 440.0 * t) * 16000.0).astype("<i2").tobytes()
+        out1, tail1 = FaceonnSttEngine.pcm_bytes_to_16k(sine[:501], b"", input_sample_rate=16000)
+        out2, tail2 = FaceonnSttEngine.pcm_bytes_to_16k(sine[501:], tail1, input_sample_rate=16000)
+        self.assertEqual(len(tail2), 0)
+        self.assertEqual(len(out1) + len(out2), TARGET_SAMPLE_RATE)
+
     def test_decimate_48k_to_16k_ratio_and_tail_continuity(self):
         # 1 second of 48 kHz sine wave at 440 Hz -> should yield 16000 samples at 16 kHz
-        t = np.arange(INPUT_SAMPLE_RATE, dtype=np.float32) / INPUT_SAMPLE_RATE
+        t = np.arange(48000, dtype=np.float32) / 48000
         sine = (np.sin(2 * np.pi * 440.0 * t) * 16000.0).astype("<i2").tobytes()
 
         # Feed unaligned slice first to exercise tail buffering

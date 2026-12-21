@@ -20,6 +20,7 @@ const DEFAULT_STATE: ISettingsState = {
     cameraDeviceId: undefined,
     captionBackground: 'auto',
     captionFontSize: 'medium',
+    captionOverlayDefaultMigrated: false,
     captionShowSpeaker: true,
     disableCallIntegration: undefined,
     disableCrashReporting: undefined,
@@ -73,6 +74,7 @@ export interface ISettingsState {
     cameraDeviceId?: string | boolean;
     captionBackground?: 'auto' | 'dark' | 'transparent';
     captionFontSize?: 'small' | 'medium' | 'large';
+    captionOverlayDefaultMigrated?: boolean;
     captionShowSpeaker?: boolean;
     disableCallIntegration?: boolean;
     disableCrashReporting?: boolean;
@@ -198,6 +200,16 @@ function _initSettings(featureState: ISettingsState) {
         displayName,
         email
     }, settings);
+
+    // One-time migration for returning browsers that persisted showSubtitlesOnStage: false
+    // from the legacy sidebar-only defaults so the new on-video caption overlay appears by default.
+    if (!settings.captionOverlayDefaultMigrated) {
+        settings = {
+            ...settings,
+            captionOverlayDefaultMigrated: true,
+            showSubtitlesOnStage: true
+        };
+    }
 
     return settings;
 }

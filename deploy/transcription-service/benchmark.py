@@ -53,17 +53,16 @@ def compute_cer(ref: str, hyp: str) -> float:
     return levenshtein(list(r), list(h)) / len(r)
 
 
-def read_wav_pcm48k(path: Path) -> bytes:
+def read_wav_pcm(path: Path) -> tuple[bytes, int]:
     with wave.open(str(path), "rb") as wf:
         assert wf.getnchannels() == 1, f"{path}: expected mono"
         assert wf.getsampwidth() == 2, f"{path}: expected 16-bit PCM"
-        assert wf.getframerate() == 48000, f"{path}: expected 48000 Hz, got {wf.getframerate()}"
-        return wf.readframes(wf.getnframes())
+        return wf.readframes(wf.getnframes()), wf.getframerate()
 
 
-async def stream_whisper(ws_url: str, wav_bytes: bytes, participant_id: str, lang_tag: str, pace: bool = True):
+async def stream_whisper(ws_url: str, wav_bytes: bytes, sample_rate: int, participant_id: str, lang_tag: str, pace: bool = True):
     header = f"{participant_id}|{lang_tag}".encode("utf-8")[:HEADER_BYTES].ljust(HEADER_BYTES, b"\x00")
-    chunk_bytes = 48000 * 2 // 5  # 200 ms chunks = 19,200 bytes
+    chunk_bytes = sample_rate * 2 // 5  # 200 ms chunks
     interims = []
     finals = []
     t_start = time.monotonic()
@@ -103,7 +102,7 @@ async def stream_whisper(ws_url: str, wav_bytes: bytes, participant_id: str, lan
 
         eos_t = time.monotonic()
         # Send 1.0s silence + Jigasi EOF frame to guarantee final flush
-        silence = b"\x00" * (48000 * 2)
+        silence = b"\x00" * (sample_rate * 2)
         for off in range(0, len(silence), chunk_bytes):
             await ws.send(header + silence[off : off + chunk_bytes])
             if pace:
@@ -164,12 +163,12 @@ async def stream_vosk(ws_url: str, wav_bytes: bytes):
     }
 
 
-async def verify_multi_speaker_reconnect(ws_url: str, pcm_a1: bytes, pcm_b: bytes, pcm_a2: bytes):
+async def verify_multi_speaker_reconnect(ws_url: str, pcm_a1: bytes, pcm_b: bytes, pcm_a2: bytes, sample_rate: int):
     """Verifies speaker isolation, EOF disconnect flush, and participant reconnect over 1 WS."""
     hdr_a = b"speaker-alpha|auto".ljust(HEADER_BYTES, b"\x00")
     hdr_b = b"speaker-beta|auto".ljust(HEADER_BYTES, b"\x00")
-    chunk_bytes = 48000 * 2 // 5
-    silence = b"\x00" * (48000 * 2)
+    chunk_bytes = sample_rate * 2 // 5
+    silence = b"\x00" * (sample_rate * 2)
     by_speaker = {"speaker-alpha": [], "speaker-beta": []}
 
     async with websockets.connect(ws_url, max_size=8 * 1024 * 1024) as ws:
@@ -227,10 +226,11 @@ async def main():
 
     for case in cases:
         wav_path = manifest_path.parent / case["file"]
-        pcm = read_wav_pcm48k(wav_path)
+        pcm, sr = read_wav_pcm(wav_path)
         w_res = await stream_whisper(
             whisper_url,
             pcm,
+            sr,
             participant_id=case.get("participant_id", "speaker1"),
             lang_tag=case.get("lang_tag", "auto"),
         )
@@ -263,10 +263,10 @@ async def main():
                 row["vosk_error"] = str(exc)
         results.append(row)
 
-    pcm_a1 = read_wav_pcm48k(manifest_path.parent / cases[0]["file"])
-    pcm_b = read_wav_pcm48k(manifest_path.parent / cases[2]["file"])
-    pcm_a2 = read_wav_pcm48k(manifest_path.parent / cases[-1]["file"])
-    multi_res = await verify_multi_speaker_reconnect(whisper_url, pcm_a1, pcm_b, pcm_a2)
+    pcm_a1, sr_a1 = read_wav_pcm(manifest_path.parent / cases[0]["file"])
+    pcm_b, _ = read_wav_pcm(manifest_path.parent / cases[2]["file"])
+    pcm_a2, _ = read_wav_pcm(manifest_path.parent / cases[-1]["file"])
+    multi_res = await verify_multi_speaker_reconnect(whisper_url, pcm_a1, pcm_b, pcm_a2, sr_a1)
 
     print(
         json.dumps(

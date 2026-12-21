@@ -23,7 +23,7 @@ def synth_48k_mono(voice: str, text: str, out_wav: Path, noise_db: float = 0.0, 
     subprocess.run(["say", "-v", voice, "-o", str(tmp_aiff), text], check=True)
     # Convert to 48000 Hz, 16-bit little-endian signed mono WAV via afconvert
     subprocess.run(
-        ["afconvert", "-f", "WAVE", "-d", "LEI16@48000", "-c", "1", str(tmp_aiff), str(out_wav)],
+        ["afconvert", "-f", "WAVE", "-d", "LEI16@16000", "-c", "1", str(tmp_aiff), str(out_wav)],
         check=True,
     )
     tmp_aiff.unlink(missing_ok=True)
@@ -46,13 +46,13 @@ def synth_48k_mono(voice: str, text: str, out_wav: Path, noise_db: float = 0.0, 
         with wave.open(str(out_wav), "wb") as wf:
             wf.setnchannels(1)
             wf.setsampwidth(2)
-            wf.setframerate(48000)
+            wf.setframerate(16000)
             wf.writeframes(noisy.tobytes())
 
 
 def synth_paused(voice: str, parts: list[str], pause_sec: float, out_wav: Path):
     merged = array("h")
-    silence = array("h", [0]) * int(48000 * pause_sec)
+    silence = array("h", [0]) * int(16000 * pause_sec)
     for idx, part in enumerate(parts):
         tmp = out_wav.with_name(f"{out_wav.stem}_p{idx}.wav")
         synth_48k_mono(voice, part, tmp)
@@ -66,7 +66,7 @@ def synth_paused(voice: str, parts: list[str], pause_sec: float, out_wav: Path):
     with wave.open(str(out_wav), "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
-        wf.setframerate(48000)
+        wf.setframerate(16000)
         wf.writeframes(merged.tobytes())
 
 

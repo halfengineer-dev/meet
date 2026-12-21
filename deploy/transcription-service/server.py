@@ -57,15 +57,15 @@ COMPUTE_TYPE = os.environ.get("WHISPER_COMPUTE_TYPE", "int8")
 CPU_THREADS = int(os.environ.get("WHISPER_CPU_THREADS", "4"))
 NUM_WORKERS = int(os.environ.get("WHISPER_NUM_WORKERS", "1"))
 
-INPUT_SAMPLE_RATE = 48000
+INPUT_SAMPLE_RATE = int(os.environ.get("INPUT_SAMPLE_RATE", "16000"))
 TARGET_SAMPLE_RATE = 16000
 VAD_WINDOW_SAMPLES = 512  # 32 ms at 16 kHz (required by Silero VAD v5)
-VAD_THRESHOLD = float(os.environ.get("VAD_THRESHOLD", "0.38"))
+VAD_THRESHOLD = float(os.environ.get("VAD_THRESHOLD", "0.30"))
 PRE_ROLL_FRAMES = int(os.environ.get("PRE_ROLL_FRAMES", "15"))  # ~480 ms
 PAUSE_END_MS = int(os.environ.get("PAUSE_END_MS", "600"))
-INTERIM_INTERVAL_MS = int(os.environ.get("INTERIM_INTERVAL_MS", "2000"))
+INTERIM_INTERVAL_MS = int(os.environ.get("INTERIM_INTERVAL_MS", "1400"))
 MAX_UTTERANCE_MS = int(os.environ.get("MAX_UTTERANCE_MS", "14000"))
-MIN_SPEECH_MS = int(os.environ.get("MIN_SPEECH_MS", "280"))
+MIN_SPEECH_MS = int(os.environ.get("MIN_SPEECH_MS", "240"))
 FINAL_BEAM_SIZE = int(os.environ.get("WHISPER_FINAL_BEAM_SIZE", "1"))
 
 LIBRETRANSLATE_URL = os.environ.get("LIBRETRANSLATE_URL", "http://libretranslate:5000/translate")
@@ -149,6 +149,7 @@ class ParticipantSession:
     lang_streak_code: str = "en"
     lang_streak_count: int = 0
     utterance_seq: int = 0
+    frames_received: int = 0
     vad_model: object = field(default_factory=lambda: load_silero_vad(onnx=True))
     emit_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     interim_inflight: bool = False
@@ -191,17 +192,25 @@ class FaceonnSttEngine:
         logger.info("Whisper + Silero VAD models loaded and ready")
 
     @staticmethod
-    def decimate_48k_to_16k(pcm48_bytes: bytes, prev_tail: bytes) -> Tuple[np.ndarray, bytes]:
-        """Anti-aliased 3:1 polyphase decimation from 48 kHz int16 mono PCM to 16 kHz float32."""
-        buf = prev_tail + pcm48_bytes
-        aligned_bytes = (len(buf) // 6) * 6
+    def pcm_bytes_to_16k(pcm_bytes: bytes, prev_tail: bytes, input_sample_rate: int = INPUT_SAMPLE_RATE) -> Tuple[np.ndarray, bytes]:
+        """Converts 16-bit LE mono PCM (16 kHz native Jigasi Whisper or 48 kHz) into 16 kHz float32."""
+        buf = prev_tail + pcm_bytes
+        decim = max(1, input_sample_rate // TARGET_SAMPLE_RATE)
+        frame_bytes = 2 * decim
+        aligned_bytes = (len(buf) // frame_bytes) * frame_bytes
         if aligned_bytes == 0:
             return np.zeros(0, dtype=np.float32), buf
         tail = buf[aligned_bytes:]
         pcm_int16 = np.frombuffer(buf[:aligned_bytes], dtype="<i2")
-        audio_48k = pcm_int16.astype(np.float32) / 32768.0
-        audio_16k = resample_poly(audio_48k, up=1, down=3).astype(np.float32)
-        return np.clip(audio_16k, -1.0, 1.0), tail
+        audio = pcm_int16.astype(np.float32) / 32768.0
+        if decim > 1:
+            audio = resample_poly(audio, up=1, down=decim).astype(np.float32)
+        return np.clip(audio, -1.0, 1.0), tail
+
+    @staticmethod
+    def decimate_48k_to_16k(pcm48_bytes: bytes, prev_tail: bytes) -> Tuple[np.ndarray, bytes]:
+        """Backward-compatible wrapper for 48 kHz -> 16 kHz polyphase decimation."""
+        return FaceonnSttEngine.pcm_bytes_to_16k(pcm48_bytes, prev_tail, input_sample_rate=48000)
 
     @staticmethod
     def run_vad_frame(frame_16k: np.ndarray, session: ParticipantSession) -> float:
@@ -219,7 +228,7 @@ class FaceonnSttEngine:
         """Runs faster-whisper inference synchronously inside worker thread."""
         t0 = time.monotonic()
         rms = float(np.sqrt(np.mean(np.square(audio_16k)))) if len(audio_16k) else 0.0
-        if rms < 0.0025:
+        if rms < 0.0012:
             return "", 0.0, session_detected_lang, 0.0
 
         beam_size = FINAL_BEAM_SIZE if is_final else 1
@@ -425,9 +434,20 @@ async def handle_ws(websocket) -> None:
                 sessions.pop(participant_id, None)
                 continue
 
-            audio_16k, session.resample_tail = engine.decimate_48k_to_16k(pcm_bytes, session.resample_tail)
+            audio_16k, session.resample_tail = engine.pcm_bytes_to_16k(pcm_bytes, session.resample_tail, INPUT_SAMPLE_RATE)
             if len(audio_16k) == 0:
                 continue
+            session.frames_received += 1
+            if session.frames_received in (1, 25):
+                frame_rms = float(np.sqrt(np.mean(np.square(audio_16k))))
+                logger.info(
+                    "[%s] Audio telemetry frame=%d pcm_bytes=%d samples_16k=%d rms=%.5f",
+                    participant_id,
+                    session.frames_received,
+                    len(pcm_bytes),
+                    len(audio_16k),
+                    frame_rms,
+                )
 
             session.vad_pending_16k = np.concatenate([session.vad_pending_16k, audio_16k])
             while len(session.vad_pending_16k) >= VAD_WINDOW_SAMPLES:
