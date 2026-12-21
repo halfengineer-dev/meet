@@ -1,0 +1,30 @@
+services:
+    whisper:
+        image: localhost/faceonn-whisper:latest
+        restart: unless-stopped
+        environment:
+            - WHISPER_MODEL_SIZE=small
+            - WHISPER_INTERIM_MODEL_SIZE=base
+            - WHISPER_COMPUTE_TYPE=int8
+            - WHISPER_CPU_THREADS=4
+            - WHISPER_NUM_WORKERS=1
+            - INTERIM_INTERVAL_MS=1400
+            - PAUSE_END_MS=600
+            - VAD_THRESHOLD=0.38
+            - PRE_ROLL_FRAMES=15
+            - LIBRETRANSLATE_URL=http://libretranslate:5000/translate
+        volumes:
+            - ${CONFIG}/whisper-cache:/root/.cache
+        networks:
+            meet.jitsi:
+
+    libretranslate:
+        image: docker.io/libretranslate/libretranslate:latest
+        restart: unless-stopped
+        environment:
+            - LT_LOAD_ONLY=en,es,fr,de,hi,it,pt,ru,ar,ja
+            - LT_DISABLE_WEB_UI=true
+        volumes:
+            - ${CONFIG}/libretranslate:/home/libretranslate/.local:Z
+        networks:
+            meet.jitsi:

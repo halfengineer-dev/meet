@@ -201,9 +201,13 @@ export function submitMoreTab(newState: any) {
             i18next.changeLanguage(newState.currentLanguage);
             storeUserSelectedLanguage(newState.currentLanguage);
 
-            const { conference } = getConferenceState(state);
+            const { transcriptionLanguage } = state['features/base/settings'];
 
-            conference?.setTranscriptionLanguage(newState.currentLanguage);
+            if (!transcriptionLanguage) {
+                const { conference } = getConferenceState(state);
+
+                conference?.setTranscriptionLanguage(newState.currentLanguage);
+            }
         }
 
         if (newState.showSubtitlesOnStage !== currentState.showSubtitlesOnStage) {

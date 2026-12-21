@@ -10,7 +10,10 @@ import {
     TOGGLE_REQUESTING_SUBTITLES,
     UPDATE_TRANSCRIPT_MESSAGE
 } from './actionTypes';
+import { mergeSubtitleHistory } from './captionHelpers';
 import { ISubtitle, ITranscriptMessage } from './types';
+
+export { mergeSubtitleHistory } from './captionHelpers';
 
 /**
  * Default State for 'features/transcription' feature.
@@ -69,30 +72,11 @@ ReducerRegistry.register<ISubtitlesState>('features/subtitles', (
             ...state,
             ...defaultState
         };
-    case STORE_SUBTITLE: {
-        const existingIndex = state.subtitlesHistory.findIndex(
-            subtitle => subtitle.id === action.subtitle.id
-        );
-
-        if (existingIndex >= 0 && state.subtitlesHistory[existingIndex].interim) {
-            const newHistory = [ ...state.subtitlesHistory ];
-
-            newHistory[existingIndex] = action.subtitle;
-
-            return {
-                ...state,
-                subtitlesHistory: newHistory
-            };
-        }
-
+    case STORE_SUBTITLE:
         return {
             ...state,
-            subtitlesHistory: [
-                ...state.subtitlesHistory,
-                action.subtitle
-            ]
+            subtitlesHistory: mergeSubtitleHistory(state.subtitlesHistory, action.subtitle)
         };
-    }
     case SET_SUBTITLES_ERROR:
         return {
             ...state,

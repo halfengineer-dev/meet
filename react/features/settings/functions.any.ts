@@ -145,7 +145,7 @@ export function getMoreTabProps(stateful: IStateful) {
         languages: LANGUAGES,
         maxStageParticipants: state['features/base/settings'].maxStageParticipants,
         showLanguageSettings: configuredTabs.includes('language'),
-        showSubtitlesOnStage: state['features/base/settings'].showSubtitlesOnStage,
+        showSubtitlesOnStage: state['features/base/settings'].showSubtitlesOnStage ?? true,
         stageFilmstripEnabled
     };
 }

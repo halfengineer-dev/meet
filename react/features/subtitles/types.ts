@@ -3,6 +3,8 @@ import { IGroupableMessage } from '../base/util/messageGrouping';
 export interface ITranscriptMessage {
     clearTimeOut?: number;
     final?: string;
+    isTranslation?: boolean;
+    language?: string;
     participant: {
         avatarUrl?: string;
         id?: string;
@@ -10,6 +12,7 @@ export interface ITranscriptMessage {
     };
     stable?: string;
     unstable?: string;
+    updatedAt?: number;
 }
 
 export interface ISubtitle extends IGroupableMessage {

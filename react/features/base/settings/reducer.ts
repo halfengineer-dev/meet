@@ -18,6 +18,9 @@ const DEFAULT_STATE: ISettingsState = {
     audioTestDone: undefined,
     avatarURL: undefined,
     cameraDeviceId: undefined,
+    captionBackground: 'auto',
+    captionFontSize: 'medium',
+    captionShowSpeaker: true,
     disableCallIntegration: undefined,
     disableCrashReporting: undefined,
     disableP2P: undefined,
@@ -29,7 +32,7 @@ const DEFAULT_STATE: ISettingsState = {
     micDeviceId: undefined,
     serverURL: undefined,
     hideShareAudioHelper: false,
-    showSubtitlesOnStage: false,
+    showSubtitlesOnStage: true,
     soundsIncomingMessage: true,
     soundsParticipantJoined: true,
     soundsParticipantKnocking: true,
@@ -40,6 +43,7 @@ const DEFAULT_STATE: ISettingsState = {
     startCarMode: false,
     startWithAudioMuted: false,
     startWithVideoMuted: false,
+    transcriptionLanguage: 'auto',
     userSelectedAudioOutputDeviceId: undefined,
     userSelectedAudioSettings: undefined,
     userSelectedCameraDeviceId: undefined,
@@ -67,12 +71,18 @@ export interface ISettingsState {
     audioTestDone?: boolean;
     avatarURL?: string;
     cameraDeviceId?: string | boolean;
+    captionBackground?: 'auto' | 'dark' | 'transparent';
+    captionFontSize?: 'small' | 'medium' | 'large';
+    captionShowSpeaker?: boolean;
     disableCallIntegration?: boolean;
     disableCrashReporting?: boolean;
     disableP2P?: boolean;
     disableSelfView?: boolean;
     displayName?: string;
     email?: string;
+    fcHostLiveTranscription?: boolean;
+    fcHostRequirePasscode?: string;
+    fcHostWaitingRoom?: boolean;
     hideShareAudioHelper?: boolean;
     localFlipX?: boolean;
     maxStageParticipants?: number;
@@ -90,6 +100,7 @@ export interface ISettingsState {
     startLowBandwidthMode?: boolean;
     startWithAudioMuted?: boolean;
     startWithVideoMuted?: boolean;
+    transcriptionLanguage?: string;
     userSelectedAudioOutputDeviceId?: string;
     userSelectedAudioOutputDeviceLabel?: string;
 
@@ -115,11 +126,6 @@ export interface ISettingsState {
     };
     videoSettingsVisible?: boolean;
     visible?: boolean;
-    
-    // Faceonn custom host options
-    fcHostWaitingRoom?: boolean;
-    fcHostRequirePasscode?: string;
-    fcHostLiveTranscription?: boolean;
 }
 
 const STORE_NAME = 'features/base/settings';

@@ -1,169 +1,220 @@
 import { Theme } from '@mui/material';
-import React, { ReactElement } from 'react';
-import { connect } from 'react-redux';
-import { withStyles } from 'tss-react/mui';
+import React, { useMemo } from 'react';
+import { useSelector } from 'react-redux';
+import { makeStyles } from 'tss-react/mui';
 
 import { IReduxState } from '../../../app/types';
-import { getVideospaceFloatingElementsBottomSpacing, pixelsToRem, remToPixels } from '../../../base/ui/functions.web';
+import { getParticipantDisplayName } from '../../../base/participants/functions';
+import { getVideospaceFloatingElementsBottomSpacing, remToPixels } from '../../../base/ui/functions.web';
 import { getStageParticipantNameLabelHeight } from '../../../display-name/components/web/styles';
 import { shouldDisplayStageParticipantBadge } from '../../../display-name/functions';
-import {
-    getTransitionParamsForElementsAboveToolbox,
-    isToolboxVisible,
-    toCSSTransitionValue
-} from '../../../toolbox/functions.web';
-import { calculateSubtitlesFontSize } from '../../functions.web';
-import {
-    AbstractCaptions,
-    type IAbstractCaptionsProps,
-    _abstractMapStateToProps
-} from '../AbstractCaptions';
+import { isToolboxVisible } from '../../../toolbox/functions.web';
+import { LAYOUTS } from '../../../video-layout/constants';
+import { getCurrentLayout } from '../../../video-layout/functions.any';
+import { areClosedCaptionsEnabled, buildStageCaptionCues } from '../../functions.any';
 
-interface IProps extends IAbstractCaptionsProps {
+type CaptionFontSize = 'small' | 'medium' | 'large';
+type CaptionBackground = 'auto' | 'dark' | 'transparent';
 
-    /**
-     * The height of the visible area.
-     */
-    _clientHeight?: number;
-
-    /**
-     * Whether the subtitles container is lifted above the invite box.
-     */
-    _isLifted: boolean | undefined;
-
-    /**
-     * Whether toolbar is shifted up or not.
-     */
-    _shiftUp: boolean;
-
-    /**
-     * Whether the toolbox is visible or not.
-     */
-    _toolboxVisible: boolean;
-
-    /**
-     * An object containing the CSS classes.
-     */
-    classes?: Partial<Record<keyof ReturnType<typeof styles>, string>>;
+interface IStyleProps {
+    backgroundMode: CaptionBackground;
+    bottomOffsetPx: number;
+    clientHeight?: number;
+    fontSizeMode: CaptionFontSize;
+    shiftUp: boolean;
 }
 
-
-const styles = (theme: Theme, props: IProps) => {
-    const { _isLifted = false, _clientHeight, _shiftUp = false, _toolboxVisible = false } = props;
-    const fontSize = calculateSubtitlesFontSize(_clientHeight);
-
-    // Normally we would use 0.2 * fontSize in order to cover the background gap from line-height: 1.2 but it seems
-    // the current font is a little bit larger than it is supposed to be.
-    const padding = 0.1 * fontSize;
-    let bottom = getVideospaceFloatingElementsBottomSpacing(theme, _toolboxVisible);
-    let marginBottom = 0;
-
-    // This is the case where we display the onstage participant display name
-    // below the subtitles.
-    if (_isLifted) {
-        // 10px is the space between the onstage participant display name label and subtitles. We also need
-        // to add the padding of the subtitles because it will decrease the gap between the label and subtitles.
-        bottom += remToPixels(getStageParticipantNameLabelHeight(theme, _clientHeight)) + 10 + padding;
-    }
-
-    if (_shiftUp) {
-        // The toolbar is shifted up with 30px from the css.
-        marginBottom += 30;
-    }
-
-    return {
-        transcriptionSubtitles: {
-            bottom: `${bottom}px`,
-            marginBottom: `${marginBottom}px`,
-            fontSize: pixelsToRem(fontSize),
-            left: '50%',
-            maxWidth: '50vw',
-            overflowWrap: 'break-word' as const,
-            pointerEvents: 'none' as const,
-            position: 'absolute' as const,
-            textShadow: `
-                0px 0px 1px rgba(0,0,0,0.3),
-                0px 1px 1px rgba(0,0,0,0.3),
-                1px 0px 1px rgba(0,0,0,0.3),
-                0px 0px 1px rgba(0,0,0,0.3)`,
-            transform: 'translateX(-50%)',
-            zIndex: 7, // The popups are with z-index 8. This z-index has to be lower.
-            lineHeight: 1.2,
-            transition: `bottom ${toCSSTransitionValue(getTransitionParamsForElementsAboveToolbox(_toolboxVisible))}`,
-
-            span: {
-                color: '#fff',
-                background: 'black',
-
-                // without this when the text is wrapped on 2+ lines there will be a gap in the background:
-                padding: `${padding}px 8px`,
-                boxDecorationBreak: 'clone' as const
-            }
-        }
-    };
+const FONT_SCALE: Record<CaptionFontSize, number> = {
+    small: 0.84,
+    medium: 1.0,
+    large: 1.24
 };
 
-/**
- * React {@code Component} which can display speech-to-text results from
- * Jigasi as subtitles.
- */
-class Captions extends AbstractCaptions<IProps> {
+const useStyles = makeStyles<IStyleProps>()((theme: Theme, props: IStyleProps) => {
+    const {
+        backgroundMode,
+        bottomOffsetPx,
+        clientHeight = 720,
+        fontSizeMode,
+        shiftUp
+    } = props;
 
-    /**
-     * Renders the transcription text.
-     *
-     * @param {string} id - The ID of the transcript message from which the
-     * {@code text} has been created.
-     * @param {string} text - Subtitles text formatted with the participant's
-     * name.
-     * @protected
-     * @returns {ReactElement} - The React element which displays the text.
-     */
-    override _renderParagraph(id: string, text: string): ReactElement {
-        return (
-            <p key = { id }>
-                <span>{ text }</span>
-            </p>
-        );
-    }
+    const basePx = Math.max(15, Math.min(26, Math.round(clientHeight * 0.028 * FONT_SCALE[fontSizeMode])));
+    const lineHeightPx = Math.round(basePx * 1.38);
+    const totalBottomPx = bottomOffsetPx + (shiftUp ? 30 : 0);
 
-    /**
-     * Renders the subtitles container.
-     *
-     * @param {Array<ReactElement>} paragraphs - An array of elements created
-     * for each subtitle using the {@link _renderParagraph} method.
-     * @protected
-     * @returns {ReactElement} - The subtitles container.
-     */
-    override _renderSubtitlesContainer(paragraphs: Array<ReactElement>): ReactElement {
-        const classes = withStyles.getClasses(this.props);
-
-        return (
-            <div className = { classes.transcriptionSubtitles } >
-                { paragraphs }
-            </div>
-        );
-    }
-}
-
-/**
- * Maps (parts of) the redux state to the associated {@code }'s
- * props.
- *
- * @param {Object} state - The redux state.
- * @private
- * @returns {Object}
- */
-function mapStateToProps(state: IReduxState) {
-    const { clientHeight } = state['features/base/responsive-ui'];
+    const cueBackgroundStyles = backgroundMode === 'dark'
+        ? {
+            backgroundColor: 'rgba(6, 8, 12, 0.94)',
+            boxShadow: '0 2px 12px rgba(0, 0, 0, 0.55)',
+            borderRadius: '6px',
+            padding: '5px 14px'
+        }
+        : backgroundMode === 'transparent'
+            ? {
+                backgroundColor: 'transparent',
+                padding: '2px 8px',
+                textShadow: [
+                    '0 1px 3px rgba(0, 0, 0, 0.98)',
+                    '0 0 8px rgba(0, 0, 0, 0.92)',
+                    '1px 1px 2px rgba(0, 0, 0, 0.95)',
+                    '-1px -1px 2px rgba(0, 0, 0, 0.95)'
+                ].join(', ')
+            }
+            : {
+                backgroundColor: 'rgba(10, 12, 16, 0.78)',
+                backdropFilter: 'blur(6px)',
+                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.42)',
+                borderRadius: '6px',
+                padding: '5px 14px'
+            };
 
     return {
-        ..._abstractMapStateToProps(state),
-        _isLifted: shouldDisplayStageParticipantBadge(state),
-        _clientHeight: clientHeight,
-        _shiftUp: state['features/toolbox'].shiftUp,
-        _toolboxVisible: isToolboxVisible(state)
+        overlayRoot: {
+            position: 'absolute',
+            left: '50%',
+            bottom: `calc(${totalBottomPx}px + env(safe-area-inset-bottom, 0px))`,
+            transform: 'translateX(-50%)',
+            width: 'min(840px, calc(100% - 32px))',
+            maxWidth: '94%',
+            zIndex: 7,
+            pointerEvents: 'none',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '6px',
+            textAlign: 'center',
+            transition: 'bottom 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+            '@media (max-width: 600px)': {
+                width: 'calc(100% - 20px)',
+                bottom: `calc(${Math.max(totalBottomPx, 78)}px + env(safe-area-inset-bottom, 0px))`
+            }
+        },
+        cueLine: {
+            display: 'inline-block',
+            maxWidth: '100%',
+            color: '#FFFFFF',
+            fontSize: `${basePx}px`,
+            lineHeight: `${lineHeightPx}px`,
+            fontWeight: 500,
+            letterSpacing: '0.01em',
+            overflowWrap: 'break-word',
+            wordBreak: 'break-word',
+            transition: 'opacity 140ms ease',
+            displayBox: 'vertical',
+            '@media (max-width: 600px)': {
+                fontSize: `${Math.max(14, Math.round(basePx * 0.9))}px`,
+                lineHeight: `${Math.max(20, Math.round(lineHeightPx * 0.9))}px`
+            },
+            ...cueBackgroundStyles
+        },
+        interimCue: {
+            opacity: 0.92
+        },
+        speakerTag: {
+            fontWeight: 700,
+            fontSize: '0.82em',
+            color: '#93C5FD',
+            marginRight: '8px',
+            letterSpacing: '0.02em',
+            verticalAlign: 'baseline'
+        },
+        cueText: {
+            verticalAlign: 'baseline'
+        }
     };
-}
+});
 
-export default connect(mapStateToProps)(withStyles(Captions, styles));
+/**
+ * YouTube-style live subtitle overlay anchored directly inside the active `#videospace` container.
+ *
+ * @returns {JSX.Element | null} Rendered subtitle overlay or null when hidden/empty.
+ */
+export default function Captions() {
+    const enabled = useSelector(areClosedCaptionsEnabled);
+    const displaySubtitles = useSelector((state: IReduxState) => state['features/subtitles']._displaySubtitles);
+    const requestingSubtitles = useSelector((state: IReduxState) => state['features/subtitles']._requestingSubtitles);
+    const transcriptMessages = useSelector((state: IReduxState) => state['features/subtitles']._transcriptMessages);
+
+    const {
+        showSubtitlesOnStage = true,
+        captionFontSize = 'medium',
+        captionBackground = 'auto',
+        captionShowSpeaker = true
+    } = useSelector((state: IReduxState) => state['features/base/settings']);
+
+    const clientHeight = useSelector((state: IReduxState) => state['features/base/responsive-ui'].clientHeight);
+    const toolboxVisible = useSelector(isToolboxVisible);
+    const shiftUp = useSelector((state: IReduxState) => state['features/toolbox'].shiftUp);
+    const isLifted = useSelector(shouldDisplayStageParticipantBadge);
+    const currentLayout = useSelector(getCurrentLayout);
+    const filmstripVisible = useSelector((state: IReduxState) => state['features/filmstrip'].visible);
+    const horizontalFilmstripHeight = useSelector((state: IReduxState) =>
+        state['features/filmstrip'].horizontalViewDimensions?.remoteVideosContainer?.height ?? 0
+    );
+
+    const cues = useSelector((state: IReduxState) =>
+        buildStageCaptionCues(
+            transcriptMessages,
+            (participantId, fallbackName) => {
+                if (participantId) {
+                    const resolved = getParticipantDisplayName(state, participantId);
+
+                    if (resolved) {
+                        return resolved;
+                    }
+                }
+
+                return fallbackName || 'Speaker';
+            },
+            2
+        )
+    );
+
+    const bottomOffsetPx = useMemo(() => {
+        // Reserve clear space above the bottom toolbar and optional horizontal filmstrip/name badge.
+        let spacing = getVideospaceFloatingElementsBottomSpacing({ spacing: (n: number) => `${n * 8}` } as Theme, toolboxVisible);
+
+        if (currentLayout === LAYOUTS.HORIZONTAL_FILMSTRIP_VIEW && filmstripVisible && horizontalFilmstripHeight > 0) {
+            spacing += horizontalFilmstripHeight + 12;
+        } else if (isLifted && currentLayout !== LAYOUTS.TILE_VIEW) {
+            spacing += remToPixels(getStageParticipantNameLabelHeight({} as Theme, clientHeight)) + 14;
+        }
+
+        return spacing;
+    }, [ clientHeight, currentLayout, filmstripVisible, horizontalFilmstripHeight, isLifted, toolboxVisible ]);
+
+    const { classes, cx } = useStyles({
+        backgroundMode: captionBackground,
+        bottomOffsetPx,
+        clientHeight,
+        fontSizeMode: captionFontSize,
+        shiftUp: Boolean(shiftUp)
+    });
+
+    if (!enabled || !showSubtitlesOnStage || !requestingSubtitles || !displaySubtitles || cues.length === 0) {
+        return null;
+    }
+
+    return (
+        <div
+            aria-atomic = 'false'
+            aria-live = 'polite'
+            className = { classes.overlayRoot }
+            data-testid = 'live-caption-overlay'
+            role = 'region'>
+            {cues.map(cue => (
+                <div
+                    className = { cx(classes.cueLine, cue.isInterim && classes.interimCue) }
+                    key = { cue.id }>
+                    { captionShowSpeaker && cue.speakerName && (
+                        <span className = { classes.speakerTag }>
+                            { `${cue.speakerName}:` }
+                        </span>
+                    ) }
+                    <span className = { classes.cueText }>{ cue.text }</span>
+                </div>
+            ))}
+        </div>
+    );
+}

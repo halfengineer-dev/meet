@@ -5,6 +5,11 @@ import { toState } from '../base/redux/functions';
 import { isInBreakoutRoom } from '../breakout-rooms/functions';
 import { canAddTranscriber, isTranscribing } from '../transcribing/functions';
 
+import { orderSpokenLanguages } from './captionHelpers';
+
+export { buildStageCaptionCues } from './captionHelpers';
+export type { IStageCaptionCue } from './captionHelpers';
+
 /**
  * Checks whether the participant can start the subtitles.
  *
@@ -78,7 +83,17 @@ export function areClosedCaptionsEnabled(state: IReduxState) {
  * @returns {boolean} - True if the subtitles tab should be enabled.
  */
 export function isCCTabEnabled(state: IReduxState) {
-    const { showSubtitlesOnStage = false } = state['features/base/settings'];
+    const { showSubtitlesOnStage = true } = state['features/base/settings'];
 
     return areClosedCaptionsEnabled(state) && !showSubtitlesOnStage && !isInBreakoutRoom(state);
+}
+
+/**
+ * Returns selectable spoken-language ISO codes for transcription, prioritizing Auto, English, Hindi, and Punjabi.
+ *
+ * @param {IReduxState} state - The redux state.
+ * @returns {Array<string>} Ordered list of spoken language codes (excluding 'auto').
+ */
+export function getAvailableSpokenLanguages(state: IReduxState): Array<string> {
+    return orderSpokenLanguages(state['features/base/config'].transcription?.translationLanguages);
 }

@@ -19,7 +19,7 @@ const cc = {
  */
 export function useClosedCaptionButton() {
     const isStartSubtitlesButtonVisible = useSelector(canStartSubtitles);
-    const { showSubtitlesOnStage = false } = useSelector((state: IReduxState) => state['features/base/settings']);
+    const { showSubtitlesOnStage = true } = useSelector((state: IReduxState) => state['features/base/settings']);
     const _areClosedCaptionsEnabled = useSelector(areClosedCaptionsEnabled);
     const _isInBreakoutRoom = useSelector((state: IReduxState) => isInBreakoutRoom(state));
 

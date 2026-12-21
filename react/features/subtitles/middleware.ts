@@ -1,7 +1,12 @@
 import { AnyAction } from 'redux';
 
 import { IStore } from '../app/types';
-import { ENDPOINT_MESSAGE_RECEIVED, NON_PARTICIPANT_MESSAGE_RECEIVED } from '../base/conference/actionTypes';
+import {
+    CONFERENCE_JOINED,
+    ENDPOINT_MESSAGE_RECEIVED,
+    NON_PARTICIPANT_MESSAGE_RECEIVED
+} from '../base/conference/actionTypes';
+import { getConferenceState } from '../base/conference/functions';
 import { IJitsiConference } from '../base/conference/reducer';
 import { MEET_FEATURES } from '../base/jwt/constants';
 import { isJwtFeatureEnabled } from '../base/jwt/functions';
@@ -15,14 +20,13 @@ import { NOTIFICATION_TIMEOUT_TYPE } from '../notifications/constants';
 import { RECORDING_METADATA_ID } from '../recording/constants';
 import { isFileRecordingRequested } from '../recording/functions';
 import { maybeNotifyRecordingStart } from '../recording/middleware';
-import { TRANSCRIBER_JOINED } from '../transcribing/actionTypes';
+import { TRANSCRIBER_JOINED, TRANSCRIBER_LEFT } from '../transcribing/actionTypes';
 
 import {
     SET_REQUESTING_SUBTITLES,
     TOGGLE_REQUESTING_SUBTITLES
 } from './actionTypes';
 import {
-    removeCachedTranscriptMessage,
     removeTranscriptMessage,
     setRequestingSubtitles,
     setSubtitlesError,
@@ -30,9 +34,9 @@ import {
     updateTranscriptMessage
 } from './actions.any';
 import { notifyTranscriptionChunkReceived } from './functions';
-import { areClosedCaptionsEnabled, isCCTabEnabled } from './functions.any';
+import { areClosedCaptionsEnabled } from './functions.any';
 import logger from './logger';
-import { ISubtitle, ITranscriptMessage } from './types';
+import { ITranscriptMessage } from './types';
 
 /**
  * The type of json-message which indicates that json carries a
@@ -64,9 +68,14 @@ const P_NAME_TRANSLATION_LANGUAGE = 'translation_language';
 const TRANSCRIBER_DIAL_NUMBER = 'jitsi_meet_transcribe';
 
 /**
-* Time after which the rendered subtitles will be removed.
-*/
-const REMOVE_AFTER_MS = 3000;
+ * Time after which completed (final) subtitles expire from the stage overlay.
+ */
+const REMOVE_AFTER_FINAL_MS = 5500;
+
+/**
+ * Time after which unfinalized interim captions expire so natural speech pauses are preserved.
+ */
+const REMOVE_AFTER_INTERIM_MS = 9500;
 
 /**
  * Stability factor for a transcription. We'll treat a transcript as stable
@@ -83,6 +92,12 @@ const STABLE_TRANSCRIPTION_FACTOR = 0.85;
  */
 MiddlewareRegistry.register(store => next => action => {
     switch (action.type) {
+    case CONFERENCE_JOINED: {
+        const { transcriptionLanguage = 'auto' } = store.getState()['features/base/settings'];
+
+        action.conference?.setTranscriptionLanguage?.(transcriptionLanguage || 'auto');
+        break;
+    }
     case ENDPOINT_MESSAGE_RECEIVED:
     case NON_PARTICIPANT_MESSAGE_RECEIVED:
         return _endpointMessageReceived(store, next, action);
@@ -107,6 +122,16 @@ MiddlewareRegistry.register(store => next => action => {
                 true, undefined, undefined, undefined, undefined, true));
         }
 
+        break;
+    }
+    case TRANSCRIBER_LEFT: {
+        const { _transcriptMessages } = store.getState()['features/subtitles'];
+
+        for (const msg of _transcriptMessages.values()) {
+            if (msg?.clearTimeOut) {
+                clearTimeout(msg.clearTimeOut);
+            }
+        }
         break;
     }
     case SET_REQUESTING_SUBTITLES:
@@ -185,23 +210,25 @@ function _endpointMessageReceived(store: IStore, next: Function, action: AnyActi
         }
     }
 
-    // Handle transcript messages
-    const language = state['features/base/conference'].conference
-        ?.getLocalParticipantProperty(P_NAME_TRANSLATION_LANGUAGE);
+    // Handle transcript messages using explicit Redux selection (`null` = Original untranslated speech)
+    const selectedLanguage = state['features/subtitles']._language?.replace('translation-languages:', '') || null;
     const { dumpTranscript, skipInterimTranscriptions } = state['features/base/config'].testing ?? {};
 
     let newTranscriptMessage: ITranscriptMessage | undefined;
 
     if (json.type === JSON_TYPE_TRANSLATION_RESULT) {
-        if (!_areClosedCaptionsEnabled) {
-            // If closed captions are not enabled, bail out.
+        if (!_areClosedCaptionsEnabled || !selectedLanguage) {
+            // If closed captions are disabled or listener chose Original, do not show translated text.
             return next(action);
         }
-
         const translationText = json.text?.trim();
         const translation = translationText ? `${detailsPrefix}${translationText}` : translationText;
 
-        if (isCCTabEnabled(state)) {
+        if (_getPrimaryLanguageCode(json.language || '') !== _getPrimaryLanguageCode(selectedLanguage)) {
+            return next(action);
+        }
+
+        if (translation) {
             dispatch(storeSubtitle({
                 participantId,
                 text: translation,
@@ -211,21 +238,24 @@ function _endpointMessageReceived(store: IStore, next: Function, action: AnyActi
                 timestamp,
                 id: transcriptMessageID
             }));
+        }
 
+        if (!state['features/subtitles']._requestingSubtitles || !translation) {
             return next(action);
         }
 
-        if (json.language === language) {
-            // Displays final results in the target language if translation is
-            // enabled.
-            newTranscriptMessage = {
-                clearTimeOut: undefined,
-                final: translation,
-                participant
-            };
-        }
+        const existingMessage = state['features/subtitles']._transcriptMessages.get(transcriptMessageID);
+
+        newTranscriptMessage = {
+            clearTimeOut: existingMessage?.clearTimeOut,
+            isTranslation: true,
+            language: json.language,
+            final: translation,
+            participant,
+            updatedAt: Date.now()
+        };
     } else if (json.type === JSON_TYPE_TRANSCRIPTION_RESULT) {
-        const isInterim = json.is_interim;
+        const isInterim = Boolean(json.is_interim);
 
         // Displays interim and final results without any translation if
         // translations are disabled.
@@ -234,7 +264,7 @@ function _endpointMessageReceived(store: IStore, next: Function, action: AnyActi
             return next(action);
         }
         const { text } = json.transcript[0];
-        const displayText = `${detailsPrefix}${text}`;
+        const displayText = `${detailsPrefix}${text}`.trim();
 
         // First, notify the external API.
         if (!(isInterim && skipInterimTranscriptions)) {
@@ -277,12 +307,21 @@ function _endpointMessageReceived(store: IStore, next: Function, action: AnyActi
             }
         }
 
-        if (!_areClosedCaptionsEnabled) {
+        if (!_areClosedCaptionsEnabled || !displayText) {
             // If closed captions are not enabled, bail out.
             return next(action);
         }
 
-        const subtitle: ISubtitle = {
+        // Only match transcription when listener selected Original (null) OR spoken language matches target.
+        const languageMatches = !selectedLanguage
+            || (Boolean(json.language)
+                && _getPrimaryLanguageCode(json.language) === _getPrimaryLanguageCode(selectedLanguage));
+
+        if (!languageMatches) {
+            return next(action);
+        }
+
+        dispatch(storeSubtitle({
             id: transcriptMessageID,
             participantId,
             language: json.language,
@@ -290,83 +329,44 @@ function _endpointMessageReceived(store: IStore, next: Function, action: AnyActi
             interim: isInterim,
             timestamp,
             isTranscription: true
-        };
+        }));
 
-        if (isCCTabEnabled(state)) {
-            dispatch(storeSubtitle(subtitle));
+        const { _requestingSubtitles } = state['features/subtitles'];
 
+        if (!_requestingSubtitles) {
             return next(action);
         }
 
-        // Only display transcription results when the local user is showing subtitles and either
-        // wants the source language (no translation language selected) or the transcription's
-        // language matches the selected one. We rely on the redux _language (which is cleared when
-        // switching back to the original language) rather than the translation_language participant
-        // property, which is never cleared and can become stale.
-        // The primary language code comparison catches all country-code notations like 'en-GB',
-        // 'en_GB' and 'enGB' independent of the country code length.
-        const { _language, _requestingSubtitles } = state['features/subtitles'];
-        const selectedLanguage = _language?.replace('translation-languages:', '');
-
-        if (!_requestingSubtitles
-                || (selectedLanguage
-                    && _getPrimaryLanguageCode(json.language) !== _getPrimaryLanguageCode(selectedLanguage))) {
+        if (isInterim && skipInterimTranscriptions) {
             return next(action);
         }
 
-        if (json.is_interim && skipInterimTranscriptions) {
-            return next(action);
-        }
-
-        // We update the previous transcript message with the same
-        // message ID or adds a new transcript message if it does not
-        // exist in the map.
+        // Update previous transcript entry in-place by utterance message_id so interim text smoothly
+        // evolves into final without duplicate bubbles or flickering.
         const existingMessage = state['features/subtitles']._transcriptMessages.get(transcriptMessageID);
+
+        if (!isInterim && existingMessage?.final === displayText) {
+            return next(action);
+        }
 
         newTranscriptMessage = {
             clearTimeOut: existingMessage?.clearTimeOut,
-            participant
+            isTranslation: false,
+            language: json.language,
+            participant,
+            updatedAt: Date.now()
         };
 
-        // If this is final result, update the state as a final result
-        // and start a count down to remove the subtitle from the state
-        if (!json.is_interim) {
+        if (!isInterim) {
             newTranscriptMessage.final = displayText;
         } else if (json.stability > STABLE_TRANSCRIPTION_FACTOR) {
-            // If the message has a high stability, we can update the
-            // stable field of the state and remove the previously
-            // unstable results
             newTranscriptMessage.stable = displayText;
         } else {
-            // Otherwise, this result has an unstable result, which we
-            // add to the state. The unstable result will be appended
-            // after the stable part.
             newTranscriptMessage.unstable = displayText;
         }
     }
 
     if (newTranscriptMessage) {
-        if (newTranscriptMessage.final) {
-            const cachedTranscriptMessage
-                = state['features/subtitles']._cachedTranscriptMessages?.get(transcriptMessageID);
-
-            if (cachedTranscriptMessage) {
-                const cachedText = (cachedTranscriptMessage.stable || cachedTranscriptMessage.unstable)?.trim();
-                const newText = newTranscriptMessage.final;
-
-                if (cachedText && cachedText.length > 0 && newText && newText.length > 0
-                    && newText.toLowerCase().startsWith(cachedText.toLowerCase())) {
-                    newTranscriptMessage.final = newText.slice(cachedText.length)?.trim();
-                }
-                dispatch(removeCachedTranscriptMessage(transcriptMessageID));
-
-                if (!newTranscriptMessage.final || newTranscriptMessage.final.length === 0) {
-                    return next(action);
-                }
-            }
-        }
-
-
         _setClearerOnTranscriptMessage(dispatch, transcriptMessageID, newTranscriptMessage);
         dispatch(updateTranscriptMessage(transcriptMessageID, newTranscriptMessage));
     }
@@ -539,15 +539,17 @@ function _requestingSubtitlesChange(
 function _setClearerOnTranscriptMessage(
         dispatch: IStore['dispatch'],
         transcriptMessageID: string,
-        transcriptMessage: { clearTimeOut?: number; }) {
+        transcriptMessage: { clearTimeOut?: number; final?: string; }) {
     if (transcriptMessage.clearTimeOut) {
         clearTimeout(transcriptMessage.clearTimeOut);
     }
 
+    const timeoutMs = transcriptMessage.final ? REMOVE_AFTER_FINAL_MS : REMOVE_AFTER_INTERIM_MS;
+
     transcriptMessage.clearTimeOut
         = window.setTimeout(
             () => dispatch(removeTranscriptMessage(transcriptMessageID)),
-            REMOVE_AFTER_MS);
+            timeoutMs);
 }
 
 /**
@@ -572,6 +574,14 @@ function _refusedUnderE2EE({ dispatch, getState }: IStore) {
 
     return true;
 }
+
+StateListenerRegistry.register(
+    state => state['features/base/settings'].transcriptionLanguage,
+    (transcriptionLanguage, { getState }) => {
+        const { conference } = getConferenceState(getState());
+
+        conference?.setTranscriptionLanguage?.(transcriptionLanguage || 'auto');
+    });
 
 /**
  * E2EE came on with subtitles requested here (a race, or a client that doesn't block it): drop the local request.
