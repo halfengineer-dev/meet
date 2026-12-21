@@ -46,7 +46,11 @@
         "errorLimitReached": "Couldn't translate everyone at once. Turn on translation for individual participants instead.",
         "errorRoomDisabled": "Audio translation is turned off for this meeting. Enable it in Moderator settings.",
         "errorSpeakerUnavailable": "Can't translate this participant — they're no longer in the meeting.",
-        "labelTooltip": "Translation in progress"
+        "labelTooltip": "Translation in progress",
+        "errorBadRequest": "The meeting server rejected the translation request. If this keeps happening, ask your administrator to check the configured translation languages.",
+        "labelTooltipPlaying": "Translated audio is still playing — wait before speaking",
+        "stoppedForE2EE": "Live translation was turned off because End-to-End Encryption is on.",
+        "unavailableWithE2EE": "Live translation isn't available while End-to-End Encryption is on."
     },
     "bandwidthSettings": {
         "assumedBandwidthBps": "e.g. 10000000 for 10 Mbps",
@@ -58,7 +62,8 @@
         "possibleValues": "Possible values",
         "setAssumedBandwidthBps": "Assumed bandwidth (bps)",
         "title": "Bandwidth settings",
-        "zeroEffect": "to disable video"
+        "zeroEffect": "to disable video",
+        "assumedBandwidthInfo": "Show assumed bandwidth information"
     },
     "breakoutRooms": {
         "actions": {
@@ -102,7 +107,9 @@
         "permissionButton": "Open settings",
         "permissionMessage": "The Calendar permission is required to see your meetings in the app.",
         "refresh": "Refresh calendar",
-        "today": "Today"
+        "today": "Today",
+        "signInAgain": "Sign in again",
+        "signInAgainMessage": "Your calendar is still connected, but you need to sign in again to see upcoming meetings."
     },
     "carmode": {
         "actions": {
@@ -184,7 +191,15 @@
         "titleWithFeatures": "Chat and",
         "titleWithFileSharing": "Files",
         "titleWithPolls": "Polls",
-        "you": "you"
+        "you": "you",
+        "moderateMessageReason": "Reason (optional)",
+        "moderateMessageTitle": "Delete this message?",
+        "openEmojiPicker": "Open emoji picker",
+        "reactions": {
+            "faceWithTearsOfJoy": "Face with tears of joy",
+            "fire": "Fire",
+            "redHeart": "Red heart"
+        }
     },
     "chromeExtensionBanner": {
         "buttonText": "Install Chrome Extension",
@@ -262,7 +277,8 @@
         "yes": "yes"
     },
     "customPanel": {
-        "close": "Close"
+        "close": "Close",
+        "title": "AI Assist"
     },
     "dateUtils": {
         "earlier": "Earlier",
@@ -290,7 +306,9 @@
         "title": "Launching your meeting in {{app}}…",
         "titleNew": "Launching your meeting…",
         "tryAgainButton": "Try again in desktop",
-        "unsupportedBrowser": "It looks like you're using a browser we don't support."
+        "unsupportedBrowser": "It looks like you're using a browser we don't support.",
+        "noMobileAppDescription": "Please use {{app}} on desktop to join calls.",
+        "noMobileAppTitle": "Video chat isn't available on mobile."
     },
     "defaultLink": "e.g. {{url}}",
     "defaultNickname": "ex. Jane Pink",
@@ -611,7 +629,15 @@
         "whiteboardLimitReference": "For more information please visit",
         "whiteboardLimitReferenceUrl": "our website",
         "whiteboardLimitTitle": "Whiteboard usage restricted",
-        "yourEntireScreen": "Your entire screen"
+        "yourEntireScreen": "Your entire screen",
+        "e2eeDisabledDueToAgentDescription": "End-to-End Encryption can't be turned on while an AI agent is in the meeting.",
+        "e2eeDisabledDueToTranscriptionDescription": "End-to-End Encryption can't be turned on while the meeting is being transcribed.",
+        "e2eeDisabledDueToTranslationDescription": "End-to-End Encryption can't be turned on while live translation is in use.",
+        "logoutFailed": "Logout failed.",
+        "logoutFailedDescription": "We could not confirm that you were logged out. Please try again.",
+        "removeItem": "Remove {{name}}",
+        "screenSharingSystemAudio": "Share system audio (all sounds on this computer)",
+        "suggestions": "Suggestions"
     },
     "documentSharing": {
         "title": "Shared Document"
@@ -653,7 +679,8 @@
         "uploadDisabled": "Not allowed to upload files. Ask a moderator for permission rights for that operation.",
         "uploadFailedDescription": "Please try again.",
         "uploadFailedTitle": "Upload failed",
-        "uploadFile": "Share file"
+        "uploadFile": "Share file",
+        "uploadFileFailedTitle": "Upload of '{{ fileName }}' failed"
     },
     "filmstrip": {
         "accessibilityLabel": {
@@ -789,7 +816,13 @@
         "title": "Live Stream",
         "unavailableTitle": "Live Streaming unavailable",
         "youTubeGoLiveWarning": "Remember to click 'Go Live' in YouTube Studio if Auto-Start/Auto-Stop are disabled. Otherwise the stream will not begin recording.",
-        "youtubeTerms": "YouTube terms of services"
+        "youtubeTerms": "YouTube terms of services",
+        "badRequest": "The live stream request is not valid. Check the stream key and the stream settings.",
+        "enterStreamKeyGeneric": "Enter your live stream key or RTMP URL here.",
+        "errorGoogleApiLoad": "Google sign-in could not be loaded. Check that it is not blocked by your browser or network and try again, or enter your live stream key below.",
+        "errorPopupBlocked": "The Google sign-in popup was blocked. Allow popups for this site and try again, or enter your live stream key below.",
+        "privacyPolicy": "Privacy Policy",
+        "terms": "Terms of service"
     },
     "lobby": {
         "backToKnockModeButton": "Ask to join",
@@ -1020,7 +1053,16 @@
         "waitingVisitors": "Viewers waiting in queue: {{waitingVisitors}}",
         "waitingVisitorsTitle": "The meeting is not live yet!",
         "whiteboardLimitDescription": "Please save your progress, as the user limit will soon be reached and the whiteboard will close.",
-        "whiteboardLimitTitle": "Whiteboard usage"
+        "whiteboardLimitTitle": "Whiteboard usage",
+        "audioOutputAttachFailedDescription": "Their audio may be heard through another speaker.",
+        "audioOutputAttachFailedTitle": "Could not switch the speaker for a participant",
+        "audioOutputChangeFailedDescription": "Audio keeps playing through the previous speaker.",
+        "audioOutputChangeFailedTitle": "Could not switch the speaker",
+        "audioOutputPartlyChangedDescription": "Some participants may still be heard through the previous speaker.",
+        "audioOutputPartlyChangedTitle": "Speaker switched for some participants only",
+        "audioPlaybackBlockedDescription": "Your browser blocked audio playback. Click anywhere on the page to hear the other participants.",
+        "audioPlaybackBlockedTitle": "Audio is blocked",
+        "sharedVideoRestricted": "A moderator turned off video sharing for non-moderators"
     },
     "participantsPane": {
         "actions": {
@@ -1066,7 +1108,15 @@
         },
         "search": "Search participants",
         "searchDescription": "Start typing to filter participants",
-        "title": "Participants"
+        "title": "Participants",
+        "indicators": {
+            "audioDominantSpeaker": "Active speaker",
+            "audioForceMuted": "Audio muted, cannot unmute",
+            "audioMuted": "Audio muted",
+            "raisedHand": "Hand raised",
+            "videoForceMuted": "Camera disabled, cannot enable",
+            "videoMuted": "Camera disabled"
+        }
     },
     "passwordDigitsOnly": "Up to {{number}} digits",
     "passwordSetRemotely": "Set by another participant",
@@ -1077,7 +1127,8 @@
             "edit": "Edit",
             "send": "Send",
             "skip": "Skip",
-            "submit": "Submit"
+            "submit": "Submit",
+            "singleAnswerHint": "Choose one answer"
         },
         "by": "By {{ name }}",
         "closeButton": "Close poll",
@@ -1093,10 +1144,14 @@
             "pollQuestion": "Poll Question",
             "questionPlaceholder": "Ask a question",
             "removeOption": "Remove option",
-            "save": "Save"
+            "save": "Save",
+            "singleAnswer": "Allow only one answer"
         },
         "errors": {
-            "notUniqueOption": "Options must be unique"
+            "notUniqueOption": "Options must be unique",
+            "closeFailed": "The poll could not be ended",
+            "voteFailed": "Your vote was not counted",
+            "voteNotCounted": "Your vote was not counted, the poll has ended"
         },
         "notification": {
             "description": "Open polls tab to vote",
@@ -1107,7 +1162,13 @@
             "empty": "There are no polls in the meeting yet.",
             "hideDetailedResults": "Hide details",
             "showDetailedResults": "Show details",
-            "vote": "Vote"
+            "vote": "Vote",
+            "closed": "Voting has ended",
+            "endPoll": "End poll"
+        },
+        "endPollDialog": {
+            "description": "Voting ends for everyone and the poll cannot be reopened.",
+            "title": "End this poll?"
         }
     },
     "poweredby": "powered by",
@@ -1126,7 +1187,19 @@
             "good": "Your internet connection looks good!",
             "nonOptimal": "Your internet connection is not optimal",
             "poor": "You have a poor internet connection",
-            "running": "Running connection test…"
+            "running": "Running connection test…",
+            "blocked": {
+                "description": "We couldn't reach our servers. A firewall, VPN or proxy may be blocking them. Try another network, or ask your IT team for help.",
+                "descriptionComputer": "Computer audio may not connect. Phone audio is more reliable.",
+                "title": "Your network may be blocking calls"
+            },
+            "checkAgain": "Check again",
+            "checking": "Checking…",
+            "helpLink": "Run a full network test",
+            "udpBlocked": {
+                "description": "It blocks the faster connection that calls normally use, so audio and video may lag. If you have trouble in the call, try another network or turn off your VPN.",
+                "title": "Your network may affect call quality"
+            }
         },
         "connectionDetails": {
             "audioClipping": "We expect your audio to be clipped.",
@@ -1174,7 +1247,44 @@
         "unsafeRoomConsent": "I understand the risks, I want to join the meeting",
         "videoOnlyError": "Video error:",
         "videoTrackError": "Could not create video track.",
-        "viewAllNumbers": "view all numbers"
+        "viewAllNumbers": "view all numbers",
+        "audioChoice": {
+            "callMe": "Call me at",
+            "dialIn": "I'll dial in",
+            "dialInHint": "You'll get a number and PIN to call after you join.",
+            "recommended": "Best for your network"
+        },
+        "countryCode": "Country code +{{dialCode}}",
+        "countryList": "Country list",
+        "devicesError": "Failed to access your microphone and camera",
+        "errorNoCameraPermission": "You need to enable camera access",
+        "errorNoMicPermission": "You need to enable microphone access",
+        "joinAndCallMe": "Join and call me",
+        "joinOptions": "Join options",
+        "phoneAudio": {
+            "callFailed": "The meeting can't call your phone",
+            "calling": "We're calling your phone",
+            "callingDescription": "Answer it to hear the meeting.",
+            "description": "Your phone carries the meeting's audio. This computer's microphone and speakers are off.",
+            "dialInDescription": "Call this number, then enter the PIN followed by #.",
+            "dialInInstead": "Dial in with the number and PIN instead.",
+            "dialInOption": "Dial in",
+            "dialInTitle": "Connect your audio by phone",
+            "joinDescription": "Your phone carries the meeting's audio, and this computer's microphone and speakers turn off. Video and chat stay on this computer.",
+            "lateDescription": "Audio and video couldn't connect. You can hear the meeting and talk by phone instead.",
+            "mainRoom": "Your phone is still in the main room",
+            "mainRoomDescription": "It carries the main room's audio, so people in this room can't hear you.",
+            "notNow": "Not now",
+            "number": "Number",
+            "pin": "PIN",
+            "showNumber": "Show the number",
+            "switchDescription": "Your phone carries the meeting's audio. This computer stops trying to connect audio and video, and stays in the meeting for chat and the participant list. To try them again, rejoin the meeting.",
+            "switchTitle": "Switch to phone audio",
+            "title": "You're on phone audio",
+            "unavailable": "Phone audio isn't available in this meeting",
+            "unavailableDescription": "This computer's microphone and speakers are off. Rejoin the meeting to use them.",
+            "use": "Use phone audio"
+        }
     },
     "presenceStatus": {
         "busy": "Busy",
@@ -1276,7 +1386,9 @@
         "transcriptionLanguage": "Transcription language",
         "transcriptionOptions": "Transcription options",
         "unavailable": "Oops! The {{serviceName}} is currently unavailable. We're working on resolving the issue. Please try again later.",
-        "unavailableTitle": "Recording unavailable"
+        "unavailableTitle": "Recording unavailable",
+        "badRequest": "The recording settings of this meeting are not supported.",
+        "transcriptionAlreadyOn": "Transcription is already on"
     },
     "screenshareDisplayName": "{{name}}'s screen",
     "sectionList": {
@@ -1292,7 +1404,8 @@
             "meeting": "Consider securing your meeting using the security button.",
             "prejoin": "Consider using a more unique meeting name.",
             "welcome": "Consider using a more unique meeting name, or pick one of the suggestions."
-        }
+        },
+        "insecureRoomNameLabel": "Unsafe room name"
     },
     "settings": {
         "audio": "Audio",
@@ -1344,7 +1457,12 @@
         "startVideoMuted": "Everyone starts hidden",
         "talkWhileMuted": "Talk while muted",
         "title": "Settings",
-        "video": "Video"
+        "video": "Video",
+        "breakoutRoomJoinWithPermissions": "Disable choosing a breakout room for non-moderators",
+        "experimental": "Experimental",
+        "pictureInPicture": "Picture-in-Picture",
+        "pictureInPictureDescription": "Keep the meeting visible in a small floating window when you switch to another tab or app.",
+        "sharedVideoWithPermissions": "Disable video sharing for non-moderators"
     },
     "settingsView": {
         "advanced": "Advanced",
@@ -1402,7 +1520,11 @@
         "seconds": "{{count}}s",
         "speakerStats": "Participants Stats",
         "speakerTime": "Speaker Time",
-        "surprised": "Surprised"
+        "surprised": "Surprised",
+        "labelAccessibilityText": "Number of participants",
+        "participantsList": "Participants",
+        "timelineEnd": "End",
+        "timelineStart": "Start"
     },
     "startupoverlay": {
         "genericTitle": "The meeting needs to use your microphone and camera.",
@@ -1521,7 +1643,8 @@
             "videoblur": "Toggle video blur",
             "videomute": "Stop camera",
             "videomuteGUMPending": "Connecting your camera",
-            "videounmute": "Start camera"
+            "videounmute": "Start camera",
+            "polls": "Open polls"
         },
         "addPeople": "Add people to your call",
         "advancedAudioSettings": {
@@ -1649,7 +1772,9 @@
         "videoSettings": "Video settings",
         "videomute": "Stop camera",
         "videomuteGUMPending": "Connecting your camera",
-        "videounmute": "Start camera"
+        "videounmute": "Start camera",
+        "aiAssist": "AI Assist",
+        "noAudioSignalSwitchTo": "Switch to {{deviceLabel}}"
     },
     "transcribing": {
         "alsoRecord": "Also record this meeting?",
@@ -1672,7 +1797,9 @@
         "subtitles": "Subtitles",
         "subtitlesOff": "Off",
         "tr": "TR",
-        "translateTo": "Translate to"
+        "translateTo": "Translate to",
+        "stoppedForE2EE": "Subtitles were turned off because End-to-End Encryption is on.",
+        "unavailableWithE2EE": "Transcription isn't available while End-to-End Encryption is on."
     },
     "unpinParticipant": "{{participantName}} - Unpin",
     "userMedia": {
@@ -1741,7 +1868,9 @@
         "unpinFromStage": "Unpin",
         "verify": "Verify participant",
         "videoMuted": "Camera disabled",
-        "videomute": "Participant has stopped the camera"
+        "videomute": "Participant has stopped the camera",
+        "muteForMe": "Mute for me",
+        "unmuteForMe": "Unmute for me"
     },
     "virtualBackground": {
         "accessibilityLabel": {
@@ -1792,7 +1921,8 @@
             "requestToJoinDescription": "Your request was sent to the moderators. Hang tight!",
             "title": "You are a viewer in the meeting"
         },
-        "waitingMessage": "You'll join the meeting as soon as it is live!"
+        "waitingMessage": "You'll join the meeting as soon as it is live!",
+        "labelAccessibilityText": "Number of viewers"
     },
     "volumeSlider": "Volume slider",
     "welcomepage": {
@@ -1852,5 +1982,172 @@
             "heading": "Whiteboard"
         },
         "screenTitle": "Whiteboard"
+    },
+    "audioTest": {
+        "chooseDescription": "Say a few words and we'll play them back to you, so you hear what others will hear in a meeting.",
+        "chooseDescriptionPrejoin": "Choose the microphone and speakers you'll join with, then start the test.",
+        "chooseStep": "Choose devices",
+        "chooseTitle": "Check your microphone and speakers",
+        "done": "Done",
+        "doneDescription": "We'll use these devices for your meetings. You can change them anytime in Settings › Audio.",
+        "doneHeader": "Audio test complete",
+        "doneTitle": "You're all set",
+        "header": "Audio test",
+        "headphonesHint": "Wearing headphones? Choose them as your speakers.",
+        "heardQuestion": "Did you hear yourself clearly?",
+        "introDescription": "Say a few words and we'll play them back, so you hear what others will hear. It takes about 15 seconds.",
+        "introHint": "You can test anytime in Settings › Audio.",
+        "introStart": "Test my audio",
+        "introTitle": "Check how you sound before you join",
+        "issue": {
+            "echo": "It sounded echoey or distorted",
+            "quiet": "My voice was too quiet or cut out",
+            "silent": "I couldn't hear anything"
+        },
+        "listenDescription": "Through {{speaker}}",
+        "listenDescriptionDefault": "Through your default speakers. This browser can't choose others.",
+        "listenStep": "Listen",
+        "listenTitle": "Playing it back",
+        "microphone": "Microphone",
+        "microphoneLevel": "Microphone level",
+        "no": "No, something's off",
+        "noiseSuppressionHint": "Noise suppression is on, so others will hear less background noise than in this recording.",
+        "playbackError": "Couldn't play the recording. Press Replay to try again.",
+        "playbackProgress": "Playback progress",
+        "promptButton": "Test my audio devices",
+        "promptDescription": "Record a few seconds and hear it played back.",
+        "promptTitle": "Not sure how you sound?",
+        "recordDescription": "Say something like “Testing, one, two, three.”",
+        "recordStep": "Record",
+        "recordTitle": "Listening…",
+        "recording": "Recording · {{seconds}} seconds",
+        "recordingError": "Couldn't record from this microphone. Try again, or choose another one.",
+        "recordingProgress": "Recording progress",
+        "replay": "Replay",
+        "retry": "Try again",
+        "settingsTip": {
+            "autoGainControl": "You can also try turning Automatic gain control on or off in Settings › Audio.",
+            "echoCancellation": "Acoustic echo cancellation is off. Turn it on in Settings › Audio to reduce echo.",
+            "noiseSuppression": "You can also turn on Extra noise suppression from the toolbar."
+        },
+        "skip": "Skip",
+        "speakers": "Speakers",
+        "speakersError": "Couldn't play on the chosen speakers, so it played on your default ones.",
+        "start": "Start test",
+        "step": "Step {{step}} of 3 · {{name}}",
+        "stop": "Stop and play back",
+        "testAgain": "Test again",
+        "tip": {
+            "echo": "Try headphones, or move your microphone away from your speakers.",
+            "quiet": "Move closer to your microphone, check its input volume in your computer's sound settings, or choose a different one below.",
+            "silent": "Check that your microphone and speakers aren't muted in your computer's sound settings, or choose different speakers below."
+        },
+        "troubleshootDescription": "What went wrong?",
+        "troubleshootTitle": "Let's sort it out",
+        "unmutedHint": "You're unmuted, so others in the meeting will hear your test.",
+        "useAnyway": "Use these devices anyway",
+        "waveform": "Waveform of the recording",
+        "yes": "Yes, sounds good"
+    },
+    "editDisplayName": "Edit display name, {{name}}",
+    "mediaPermissions": {
+        "allowAudio": "Allow microphone",
+        "allowBoth": "Allow microphone and camera",
+        "allowVideo": "Allow camera",
+        "blocked": {
+            "autoContinue": "We'll continue automatically once access is on.",
+            "browserChromium": {
+                "pill": "Blocked in your browser",
+                "step1": "Select the site controls icon in the address bar and allow the {{device}} for {{domain}}.",
+                "title": "Your browser is blocking your {{device}}"
+            },
+            "browserFirefox": {
+                "pill": "Blocked in Firefox",
+                "step1": "Select the crossed-out {{device}} icon in the address bar and remove the block.",
+                "step1Both": "Select the crossed-out microphone and camera icons in the address bar and remove the blocks.",
+                "title": "Firefox is blocking your {{device}}"
+            },
+            "browserSafari": {
+                "allow": "Allow",
+                "askWarning": "\"Ask\" will not show the prompt again.",
+                "menuSafari": "Safari",
+                "menuSiteSettings": "Settings for {{domain}}…",
+                "pill": "Blocked in Safari",
+                "step1": "In the menu bar, choose:",
+                "step2": "Set Camera and Microphone to Allow.",
+                "title": "Safari is blocking your {{device}}"
+            },
+            "captureElement": "Select the button below to unblock it for {{domain}}.",
+            "embedded": "This meeting is embedded in another site, so allow access for {{domain}}.",
+            "osMac": {
+                "pill": "Blocked by macOS",
+                "privacy": "Privacy & Security",
+                "step1": "Open System Settings, then go to:",
+                "step2": "Turn on {{app}}.",
+                "step2Generic": "Turn on your browser.",
+                "step3": "macOS asks you to quit and reopen {{browser}}. Rejoin the meeting after it restarts.",
+                "step3Generic": "macOS asks you to quit and reopen your browser. Rejoin the meeting after it restarts.",
+                "title": "Your Mac is blocking {{browser}} from using your {{device}}",
+                "titleGeneric": "Your Mac is blocking your browser from using your {{device}}"
+            },
+            "osOther": {
+                "pill": "Blocked by your system",
+                "step1": "Allow your browser to use the {{device}} in your system settings.",
+                "title": "Your computer is blocking your {{device}}"
+            },
+            "osWindows": {
+                "desktopApps": "Let desktop apps access your {{device}}",
+                "deviceAccess": "{{pane}} access",
+                "pill": "Blocked by Windows",
+                "privacy": "Privacy & security",
+                "step1": "Open Settings, then go to:",
+                "step2": "Turn on both of these:",
+                "title": "Windows is blocking your {{device}}"
+            },
+            "policy": {
+                "description": "This site's settings don't allow it. Ask the site's administrator to allow the microphone and camera.",
+                "descriptionEmbedded": "Only that site can allow it. Ask its owner to allow the microphone and camera for this meeting.",
+                "pill": "Blocked by the site",
+                "title": "This site blocks your {{device}}",
+                "titleEmbedded": "The site this meeting is embedded in blocks your {{device}}"
+            },
+            "tryAgainStep": "Select Try again."
+        },
+        "continueWithoutAudio": "Continue without microphone",
+        "continueWithoutBoth": "Continue without microphone and camera",
+        "continueWithoutVideo": "Continue without camera",
+        "deviceAudio": "microphone",
+        "deviceBoth": "microphone and camera",
+        "deviceVideo": "camera",
+        "notNow": "Not now",
+        "openSystemSettings": "Open System Settings",
+        "openWindowsSettings": "Open Windows Settings",
+        "paneAudio": "Microphone",
+        "paneVideo": "Camera",
+        "promptDescriptionAudio": "Your browser will ask for access to your microphone. You can turn it off at any time.",
+        "promptDescriptionBoth": "Your browser will ask for access to your microphone and camera. You can turn them off at any time.",
+        "promptDescriptionVideo": "Your browser will ask for access to your camera. You can turn it off at any time.",
+        "promptTitleAudio": "Do you want people to hear you in the meeting?",
+        "promptTitleBoth": "Do you want people to see and hear you in the meeting?",
+        "promptTitleVideo": "Do you want people to see you in the meeting?",
+        "tryAgain": "Try again"
+    },
+    "systemWideUserNotification": {
+        "button": "Learn more",
+        "dontShowAgain": "Don't show again"
+    },
+    "voiceAgents": {
+        "allow": "Allow",
+        "consentDescription": "The agent only hears participants who allow it. If you allow, it will hear you and you will hear its replies.",
+        "consentDescriptionMuted": "The agent only hears participants who allow it. If you allow, it will hear you and you will hear its replies. You are muted until you decide.",
+        "consentTitle": "{{name}} joined as an AI agent",
+        "e2eeUnsupportedDescription": "AI agents cannot take part in end-to-end encrypted meetings. Turn off end-to-end encryption to let the agent hear and be heard.",
+        "e2eeUnsupportedTitle": "{{name}} is unavailable",
+        "labelTooltip": "AI agent in the meeting: {{names}}",
+        "labelTooltipAllow": "AI agent in the meeting: {{names}}. Click to let it hear you.",
+        "labelTooltipE2EE": "AI agent in the meeting: {{names}}. Unavailable while the meeting is end-to-end encrypted.",
+        "nativeTitle": "AI agent in the meeting",
+        "notNow": "Not now",
+        "thumbnailTooltip": "AI agent"
     }
 }

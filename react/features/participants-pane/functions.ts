@@ -222,6 +222,7 @@ export function getSortedParticipantIds(stateful: IStateful) {
     }
 
     const fakeParticipantsList: string[] = [];
+
     fakeParticipants.forEach((p: any) => {
         if (p.fakeParticipant === FakeParticipant.LoadTest) {
             fakeParticipantsList.push(p.id);
@@ -253,7 +254,8 @@ searchString: string) {
     }
     const participantName = normalizeAccents(participant?.name || participant?.displayName || '')
         .toLowerCase();
-    const lowerCaseSearchString = searchString.trim().toLowerCase();
+    const lowerCaseSearchString = normalizeAccents(searchString).trim()
+        .toLowerCase();
 
     return participantName.includes(lowerCaseSearchString);
 }

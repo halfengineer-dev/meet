@@ -166,4 +166,53 @@ describe('Meeting Authorization API', () => {
       expect(resB.body.meetings.length).toBe(0);
     });
   });
+
+  describe('Admin Chat Visibility Control & Pre-Call TURN Endpoint', () => {
+    it('reflects Admin Panel in_meeting_chat flag inside minted Jitsi JWTs', async () => {
+      const { configService } = await import('../src/admin/config-service');
+
+      // Default: in_meeting_chat is disabled (hidden in production)
+      const createRes1 = await request(app)
+        .post('/api/meetings')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .send({ title: 'Chat Hidden Call' });
+
+      expect(createRes1.status).toBe(201);
+      const hiddenJwt: any = jwt.decode(createRes1.body.token);
+      expect(hiddenJwt.context.features['in-meeting-chat']).toBe(false);
+      expect(hiddenJwt.context.features['send-groupchat']).toBe(false);
+
+      // Admin turns in_meeting_chat visible
+      await configService.updateFeatureFlag('in_meeting_chat', { enabledGlobally: true }, userA.id);
+
+      const createRes2 = await request(app)
+        .post('/api/meetings')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .send({ title: 'Chat Visible Call' });
+
+      expect(createRes2.status).toBe(201);
+      const visibleJwt: any = jwt.decode(createRes2.body.token);
+      expect(visibleJwt.context.features['in-meeting-chat']).toBe(true);
+      expect(visibleJwt.context.features['send-groupchat']).toBe(true);
+      expect(visibleJwt.context.features['send-private-message']).toBe(true);
+
+      // Admin hides in_meeting_chat again -> existing meeting join mints false
+      await configService.updateFeatureFlag('in_meeting_chat', { enabledGlobally: false }, userA.id);
+
+      const rejoinRes = await request(app)
+        .get(`/api/meetings/${createRes2.body.meeting.roomId}/token`)
+        .set('Authorization', `Bearer ${userA.token}`);
+
+      expect(rejoinRes.status).toBe(200);
+      const hiddenAgainJwt: any = jwt.decode(rejoinRes.body.token);
+      expect(hiddenAgainJwt.context.features['in-meeting-chat']).toBe(false);
+    });
+
+    it('serves TURN/STUN ICE configuration for pre-call connectivity checks', async () => {
+      const iceRes = await request(app).get('/api/meetings/turn-config');
+      expect(iceRes.status).toBe(200);
+      expect(Array.isArray(iceRes.body.iceServers)).toBe(true);
+      expect(iceRes.body.iceServers.length).toBeGreaterThan(0);
+    });
+  });
 });

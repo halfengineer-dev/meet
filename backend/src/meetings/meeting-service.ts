@@ -179,6 +179,15 @@ export class MeetingService {
     };
   }
 
+  /**
+   * Resolves whether chat should be visible in this meeting based on the platform/org
+   * `in_meeting_chat` admin feature flag and the meeting's own `allowChat` setting.
+   */
+  private async resolveEffectiveChatEnabled(meeting: MeetingRecord): Promise<boolean> {
+    const flagEnabled = await configService.isFeatureEnabled('in_meeting_chat', meeting.organization_id);
+    return Boolean(flagEnabled && meeting.settings.allowChat !== false);
+  }
+
   public async scheduleMeeting(
     userId: string,
     data: ScheduleMeetingDTO,
@@ -685,11 +694,12 @@ export class MeetingService {
     const role: 'owner' | 'moderator' = roles.isOwner ? 'owner' : 'moderator';
     await meetingRepository.addParticipant(meeting.id, user.id, role);
 
+    const effectiveChat = await this.resolveEffectiveChatEnabled(updatedMeeting);
     const token = generateJitsiMeetingToken({
       user,
       room: session.jitsi_room_name,
       isModerator: true,
-      meetingSettings: updatedMeeting.settings,
+      meetingSettings: { ...updatedMeeting.settings, allowChat: effectiveChat },
     });
 
     if (created) {
@@ -937,11 +947,12 @@ export class MeetingService {
       });
       await meetingRepository.addParticipant(meeting.id, user.id, 'participant');
 
+      const effectiveChat = await this.resolveEffectiveChatEnabled(meeting);
       const token = generateJitsiMeetingToken({
         user,
         room: session.jitsi_room_name,
         isModerator: false,
-        meetingSettings: meeting.settings,
+        meetingSettings: { ...meeting.settings, allowChat: effectiveChat },
       });
 
       logLifecycle('participant_joined_before_host', {
@@ -1000,11 +1011,12 @@ export class MeetingService {
 
     await meetingRepository.addParticipant(meeting.id, user.id, role);
 
+    const effectiveChat = await this.resolveEffectiveChatEnabled(meeting);
     const token = generateJitsiMeetingToken({
       user,
       room: activeSession.jitsi_room_name,
       isModerator,
-      meetingSettings: meeting.settings,
+      meetingSettings: { ...meeting.settings, allowChat: effectiveChat },
     });
 
     logLifecycle('participant_joined', {
@@ -1163,6 +1175,7 @@ export class MeetingService {
     }
 
     const guestId = `guest-${crypto.randomUUID()}`;
+    const effectiveChat = await this.resolveEffectiveChatEnabled(meeting);
     const token = generateJitsiMeetingToken({
       user: {
         id: guestId,
@@ -1172,7 +1185,7 @@ export class MeetingService {
       },
       room: session.jitsi_room_name,
       isModerator: false,
-      meetingSettings: meeting.settings,
+      meetingSettings: { ...meeting.settings, allowChat: effectiveChat },
     });
 
     logLifecycle('guest_joined', {

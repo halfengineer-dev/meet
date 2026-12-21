@@ -30,6 +30,7 @@ import { hasDisplayName } from '../../prejoin/utils';
 import { stopLocalVideoRecording } from '../../recording/actions.any';
 import LocalRecordingManager from '../../recording/components/Recording/LocalRecordingManager';
 import { AudioMixerEffect } from '../../stream-effects/audio-mixer/AudioMixerEffect';
+import { toggleRequestingSubtitles } from '../../subtitles/actions.any';
 import { iAmVisitor } from '../../visitors/functions';
 import { configWillLoad, overwriteConfig, setConfig } from '../config/actions';
 import { buildConfigURL, getPageUnloadEventName } from '../config/functions.any';
@@ -39,7 +40,12 @@ import { validateJwt } from '../jwt/functions';
 import { JitsiConferenceErrors, JitsiConferenceEvents, JitsiConnectionErrors } from '../lib-jitsi-meet';
 import { loadConfig } from '../lib-jitsi-meet/functions';
 import { MEDIA_TYPE } from '../media/constants';
-import { PARTICIPANT_ROLE_CHANGED, PARTICIPANT_UPDATED, PIN_PARTICIPANT } from '../participants/actionTypes';
+import {
+    PARTICIPANT_LEFT,
+    PARTICIPANT_ROLE_CHANGED,
+    PARTICIPANT_UPDATED,
+    PIN_PARTICIPANT
+} from '../participants/actionTypes';
 import { PARTICIPANT_ROLE } from '../participants/constants';
 import {
     getLocalParticipant,
@@ -49,11 +55,10 @@ import {
 } from '../participants/functions';
 import MiddlewareRegistry from '../redux/MiddlewareRegistry';
 import StateListenerRegistry from '../redux/StateListenerRegistry';
+import { updateSettings } from '../settings/actions';
 import { TRACK_ADDED, TRACK_CREATE_CANCELED, TRACK_REMOVED } from '../tracks/actionTypes';
 import { getLocalTrack } from '../tracks/functions.any';
 import { parseURIString } from '../util/uri';
-import { updateSettings } from '../settings/actions';
-import { toggleRequestingSubtitles } from '../../subtitles/actions.any';
 
 import {
     CONFERENCE_FAILED,
@@ -136,6 +141,9 @@ MiddlewareRegistry.register(store => next => action => {
 
     case P2P_STATUS_CHANGED:
         return _p2pStatusChanged(next, action);
+
+    case PARTICIPANT_LEFT:
+        return _participantLeft(store, next, action);
 
     case PARTICIPANT_ROLE_CHANGED:
         return _participantRoleChanged(store, next, action);
@@ -441,6 +449,43 @@ function _conferenceJoined({ dispatch, getState }: IStore, next: Function, actio
 }
 
 /**
+ * Notifies the feature base/conference that the action {@code PARTICIPANT_LEFT}
+ * is being dispatched within a specific redux store. Reports the implicit unpin
+ * of a pinned participant who leaves.
+ *
+ * @param {Store} store - The redux store in which the specified {@code action}
+ * is being dispatched.
+ * @param {Dispatch} next - The redux {@code dispatch} function to dispatch the
+ * specified {@code action} to the specified {@code store}.
+ * @param {Action} action - The redux action {@code PARTICIPANT_LEFT} which is
+ * being dispatched in the specified {@code store}.
+ * @private
+ * @returns {Object} The value returned by {@code next(action)}.
+ */
+function _participantLeft({ getState }: IStore, next: Function, action: AnyAction) {
+    const state = getState();
+    const { conference } = state['features/base/conference'];
+    const pinnedParticipant = getPinnedParticipant(state);
+    const { conference: leftConference, id } = action.participant;
+
+    // The reducer drops the pin together with the participant, so the id is only known before next(). A remote
+    // id is unique per JitsiConference (a leave for a previous conference may carry a current id), so match the
+    // conference as the reducer does; the local participant has no such scope.
+    if (conference && pinnedParticipant && pinnedParticipant.id === id
+            && (pinnedParticipant.local || pinnedParticipant.conference === leftConference)) {
+        sendAnalytics(createPinnedEvent(
+            ACTION_UNPINNED,
+            pinnedParticipant.id,
+            {
+                local: pinnedParticipant.local,
+                'participant_count': conference.getParticipantCount()
+            }));
+    }
+
+    return next(action);
+}
+
+/**
  * Notifies the feature base/conference that the action {@code PARTICIPANT_ROLE_CHANGED} is being
  * dispatched within a specific redux store. Used to re-check whether the "settings incomplete"
  * notification should be shown, in case the local participant's moderator role is confirmed after
@@ -460,33 +505,33 @@ function _participantRoleChanged(store: IStore, next: Function, action: AnyActio
 
     if (action.participant?.id === getLocalParticipant(getState)?.id) {
         _maybeNotifySettingsIncomplete({ dispatch, getState });
-        
+
         // Faceonn: Process pending host options if the user just became moderator
         if (action.participant?.role === PARTICIPANT_ROLE.MODERATOR) {
             const settings = getState()['features/base/settings'];
             const conference = getCurrentConference(getState);
-            
+
             if (conference) {
                 let optionsProcessed = false;
-                
+
                 if (settings.fcHostWaitingRoom) {
                     conference.enableLobby();
                     dispatch(updateSettings({ fcHostWaitingRoom: false }));
                     optionsProcessed = true;
                 }
-                
+
                 if (settings.fcHostRequirePasscode && settings.fcHostRequirePasscode !== '') {
                     conference.lock(settings.fcHostRequirePasscode);
                     dispatch(updateSettings({ fcHostRequirePasscode: '' }));
                     optionsProcessed = true;
                 }
-                
+
                 if (settings.fcHostLiveTranscription) {
                     dispatch(toggleRequestingSubtitles());
                     dispatch(updateSettings({ fcHostLiveTranscription: false }));
                     optionsProcessed = true;
                 }
-                
+
                 // If passcode is set, notify the host!
                 if (optionsProcessed && settings.fcHostRequirePasscode) {
                     dispatch(showNotification({
@@ -816,6 +861,11 @@ function _pinParticipant({ getState }: IStore, next: Function, action: AnyAction
     } else {
         participantIdForEvent
             = actionName === ACTION_PINNED ? id : pinnedParticipant?.id;
+    }
+
+    // Nobody is pinned (or the pinned participant already left), so there is no unpin to report.
+    if (!participantIdForEvent) {
+        return next(action);
     }
 
     sendAnalytics(createPinnedEvent(

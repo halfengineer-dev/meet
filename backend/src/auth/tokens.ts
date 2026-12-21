@@ -63,11 +63,16 @@ export function generateJitsiMeetingToken(params: {
 }): string {
   const nowInSeconds = Math.floor(Date.now() / 1000);
 
+  const chatEnabled = params.meetingSettings?.allowChat === true;
+
   const features: Record<string, boolean> = {
     recording: true,
     livestreaming: true,
     transcription: true,
     'screen-sharing': params.meetingSettings?.allowScreenSharing !== false,
+    'in-meeting-chat': chatEnabled,
+    'send-groupchat': chatEnabled,
+    'send-private-message': chatEnabled,
   };
 
   if (params.meetingSettings?.waitingRoomEnabled) {

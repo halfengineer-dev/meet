@@ -2,6 +2,7 @@ import '../base/devices/reducer';
 import '../base/premeeting/reducer';
 import '../custom-panel/reducer';
 import '../base/tooltip/reducer';
+import '../device-permissions/reducer';
 import '../e2ee/reducer';
 import '../face-landmarks/reducer';
 import '../feedback/reducer';

@@ -1,7 +1,6 @@
 -- Token authentication
 -- Copyright (C) 2021-present 8x8, Inc.
 
-local basexx = require "basexx";
 local have_async, async = pcall(require, "util.async");
 local hex = require "util.hex";
 local jwt = module:require "luajwtjitsi";
@@ -12,6 +11,7 @@ local path = require "util.paths";
 local sha256 = require "util.hashes".sha256;
 local main_util = module:require "util";
 local ends_with = main_util.ends_with;
+local has_invalid_xml_chars = main_util.has_invalid_xml_chars;
 local http_get_with_retry = main_util.http_get_with_retry;
 local extract_subdomain = main_util.extract_subdomain;
 local starts_with = main_util.starts_with;
@@ -20,7 +20,7 @@ local get_room_from_jid = main_util.get_room_from_jid;
 local cjson_safe  = require 'cjson.safe'
 local timer = require "util.timer";
 local async = require "util.async";
-local inspect = require 'inspect';
+local serialize = require 'util.serialization'.new('debug');
 
 local nr_retries = 3;
 local ssl = require "ssl";
@@ -64,6 +64,66 @@ end
 
 -- matches a room name against a room claim that is flagged as a pattern
 local match_room_pattern = module:require "token/room_pattern".match;
+
+-- The limits of the walk over the claims of a token (see claims_problem). A real token has some tens of
+-- entries and no more than five levels. The limits bound the time of the walk, and a token that goes over one
+-- is refused: a check that stops early would leave the rest of the claims unchecked.
+local MAX_CLAIMS_DEPTH = 32;
+local MAX_CLAIMS_ENTRIES = 10000;
+
+--- Looks at all the strings of the claims of a token: the keys and the values, at all levels. The claims can
+-- be copied into a stanza (the name of the user, the features, the group), and Prosody writes a character that
+-- XML 1.0 does not permit to the stream as it is. The check covers also the claims that no module copies
+-- today, so that a module that copies one later gets a value that is fine.
+-- The walk is iterative, so the depth of the claims does not use the stack, and it counts the entries, so the
+-- time is bounded also for a table that has a reference to itself or to the same table many times.
+-- @param claims the claims that jwt.verify returned
+-- @return nil when the claims are fine, or the reason why the token is refused. The reason names the claim
+-- of the top level that has the problem, when its name is short and has no character that XML 1.0 does not
+-- permit. It has no value of a claim.
+local function claims_problem(claims)
+    local tables, depths, roots, top = { claims }, { 1 }, { false }, 1;
+    local entries = 0;
+
+    -- the part of a reason that names a claim of the top level
+    local function where(root)
+        if type(root) == 'string' and #root <= 64 and not has_invalid_xml_chars(root) then
+            return ' in the claim "' .. root .. '"';
+        end
+
+        return '';
+    end
+
+    while top > 0 do
+        local current, depth, root = tables[top], depths[top], roots[top];
+        tables[top], depths[top], roots[top] = nil, nil, nil;
+        top = top - 1;
+
+        for key, value in pairs(current) do
+            entries = entries + 1;
+            if entries > MAX_CLAIMS_ENTRIES then
+                return 'claims have too many entries';
+            end
+
+            -- a claim of the top level is its own root
+            local claim = root or key;
+
+            if has_invalid_xml_chars(key) or has_invalid_xml_chars(value) then
+                return 'claims have a character that XML 1.0 does not permit' .. where(claim);
+            end
+
+            if type(value) == 'table' then
+                if depth >= MAX_CLAIMS_DEPTH then
+                    return 'claims are nested too deeply' .. where(claim);
+                end
+                top = top + 1;
+                tables[top], depths[top], roots[top] = value, depth + 1, claim;
+            end
+        end
+    end
+
+    return nil;
+end
 
 local Util = {}
 Util.__index = Util
@@ -174,8 +234,16 @@ function Util.new(module)
         self.cachedKeys = {};
         local update_keys_cache;
         update_keys_cache = async.runner(function (name)
+            -- stop refreshing once set_asap_key_server() has replaced the key sources
+            if not self.cacheKeysUrl then
+                return;
+            end
             local content, code, cache_for;
             content, code, cache_for = http_get_with_retry(self.cacheKeysUrl, nr_retries);
+            if not self.cacheKeysUrl then
+                -- the key sources were replaced while fetching
+                return;
+            end
             if content ~= nil then
                 local keys_to_delete = table_shallow_copy(self.cachedKeys);
                 -- Let's convert any certificate to public key
@@ -199,6 +267,9 @@ function Util.new(module)
                 end
                 -- let's schedule the clean in an hour and a half, current tokens will be valid for an hour
                 timer.add_task(90*60, function ()
+                    if not self.cachedKeys then
+                        return;
+                    end
                     for k, _ in pairs(keys_to_delete) do
                         self.cachedKeys[k] = nil;
                     end
@@ -233,8 +304,23 @@ function Util.new(module)
     return self
 end
 
+--- Makes the given key server the only source of public keys: the JWKS
+-- (cache_keys_url) and the app_secret read from the host config are dropped.
+-- Used by the HTTP API modules that accept only tokens signed with the keys
+-- from prosody_password_public_key_repo_url.
+-- The cached public keys are kept: a caller can set the key server before each
+-- token it verifies, and get_public_key caches a key per key server, so a key
+-- from another server is never returned.
+-- @param asapKeyServer the key server URL
 function Util:set_asap_key_server(asapKeyServer)
     self.asapKeyServer = asapKeyServer;
+    self.cacheKeysUrl = nil;
+    self.cachedKeys = nil;
+    self.appSecret = nil;
+    -- the key server serves RSA keys, an algorithm derived from app_secret does not apply
+    if not starts_with(self.signatureAlgorithm, "RS") then
+        self.signatureAlgorithm = "RS256";
+    end
 end
 
 function Util:set_asap_accepted_issuers(acceptedIssuers)
@@ -257,7 +343,11 @@ end
 -- @param keyId the key ID to request
 -- @return the public key (the content of requested resource) or nil
 function Util:get_public_key(keyId)
-    local content = self.cache:get(keyId);
+    -- The key server is part of the cache key, as set_asap_key_server can change it between two calls.
+    -- Its length comes first, so the cache key is the same only for the same key server and kid.
+    local keyServer = tostring(self.asapKeyServer);
+    local cacheKey = #keyServer..'|'..keyServer..keyId;
+    local content = self.cache:get(cacheKey);
     local code;
     if content == nil then
         -- If the key is not found in the cache.
@@ -266,7 +356,7 @@ function Util:get_public_key(keyId)
         -- module:log("debug", "Fetching public key from: %s", keyurl);
         content, code = http_get_with_retry(keyurl, nr_retries);
         if content ~= nil then
-            self.cache:set(keyId, content);
+            self.cache:set(cacheKey, content);
         else
             if code == nil then
                 -- this is timeout after nr_retries retries
@@ -283,6 +373,8 @@ end
 
 --- Verifies token and process needed values to be stored in the session.
 -- Token is obtained from session.auth_token.
+-- Refuses a token whose claims have a character that XML 1.0 does not permit, or that are too large or too
+-- deeply nested (see claims_problem). The session gets no claim of such a token.
 -- Stores in session the following values:
 -- session.jitsi_meet_room - the room name value from the token
 -- session.jitsi_meet_domain - the domain name value from the token
@@ -310,7 +402,7 @@ function Util:process_and_verify_token(session)
         -- We're fetching an public key from an ASAP server
         local dotFirst = session.auth_token:find("%.");
         if not dotFirst then return false, "not-allowed", "Invalid token" end
-        local headerPartEncoded = basexx.from_url64(session.auth_token:sub(1,dotFirst-1));
+        local headerPartEncoded = jwt.from_url64(session.auth_token:sub(1,dotFirst-1));
         if not headerPartEncoded then return false, "not-allowed", "Invalid token" end
         local header, err = json_safe.decode(headerPartEncoded);
         if err then
@@ -355,6 +447,12 @@ function Util:process_and_verify_token(session)
         self.acceptedAudiences
     )
     if claims ~= nil then
+        -- Before any claim is used or stored. The text of the claim is not written to the log.
+        local problem = claims_problem(claims);
+        if problem then
+            return false, "not-allowed", problem;
+        end
+
         if self.requireRoomClaim then
             local roomClaim = claims["room"];
             if roomClaim == nil then
@@ -459,7 +557,7 @@ function Util:verify_room(session, room_address)
             -- token with uppercase letters still matches.
             auth_room = string.lower(auth_room);
         else
-            module:log('warn', 'session.jitsi_meet_room not string: %s', inspect(auth_room));
+            module:log('warn', 'session.jitsi_meet_room not string: %s', serialize(auth_room));
         end
     end
 
@@ -525,7 +623,7 @@ function Util:verify_room(session, room_address)
                 -- The claim is present and does not match. This is not a
                 -- missing claim, so it is refused also when the room claim is
                 -- optional (asap_require_room_claim = false).
-                return false, 'room-name-does-not-match', 'Room name cannot be matched to the one from token.';
+                return false, 'room-name-does-not-match', 'Room name does not match the room claim pattern.';
             end
             room_to_check = match_target;
         else

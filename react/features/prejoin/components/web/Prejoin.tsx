@@ -7,6 +7,7 @@ import { makeStyles } from 'tss-react/mui';
 import { IReduxState } from '../../../app/types';
 import Avatar from '../../../base/avatar/components/Avatar';
 import { isNameReadOnly } from '../../../base/config/functions.web';
+import { setAudioOutputDevice } from '../../../base/devices/actions.web';
 import { IconPhoneRinging, IconVolumeOff } from '../../../base/icons/svg';
 import { isVideoMutedByUser } from '../../../base/media/functions';
 import { getLocalParticipant } from '../../../base/participants/functions';
@@ -16,6 +17,8 @@ import { getDisplayName } from '../../../base/settings/functions.web';
 import { getLocalJitsiVideoTrack } from '../../../base/tracks/functions.web';
 import Input from '../../../base/ui/components/web/Input';
 import isInsecureRoomName from '../../../base/util/isInsecureRoomName';
+import AudioTest from '../../../device-selection/components/AudioTest.web';
+import { shouldShowAudioTestOnPrejoin } from '../../../device-selection/functions.web';
 import { openDisplayNamePrompt } from '../../../display-name/actions';
 import { isUnsafeRoomWarningEnabled } from '../../../prejoin/functions';
 import { toggleBackgroundEffect } from '../../../virtual-background/actions';
@@ -29,6 +32,7 @@ import {
     isDisplayNameRequired,
     isJoinByPhoneButtonVisible,
     isJoinByPhoneDialogVisible,
+    isPrejoinComputerAudioOff,
     isPrejoinDisplayNameVisible
 } from '../../functions';
 import logger from '../../logger';
@@ -92,6 +96,11 @@ interface IProps {
      * Sets visibility of the 'JoinByPhoneDialog'.
      */
     setJoinByPhoneDialogVisiblity: Function;
+
+    /**
+     * Whether the audio loopback test prompt should be shown over the preview.
+     */
+    showAudioTest?: boolean;
 
     /**
      * Flag signaling the visibility of camera preview.
@@ -218,6 +227,7 @@ const Prejoin = ({
     prejoinConfig,
     readOnlyName,
     setJoinByPhoneDialogVisiblity,
+    showAudioTest,
     showCameraPreview,
     showDialog,
     showErrorOnJoin,
@@ -233,7 +243,7 @@ const Prejoin = ({
     const showErrorOnField = useMemo(
         () => showDisplayNameField && showErrorOnJoin,
         [ showDisplayNameField, showErrorOnJoin ]);
-    const [ showJoinByPhoneButtons, setShowJoinByPhoneButtons ] = useState(false);
+    const [ _showJoinByPhoneButtons, setShowJoinByPhoneButtons ] = useState(false);
     const { classes } = useStyles();
     const { t } = useTranslation();
     const dispatch = useDispatch();
@@ -279,7 +289,7 @@ const Prejoin = ({
      * @param {Object} e - The synthetic event.
      * @returns {void}
      */
-    const onOptionsClick = (e?: React.KeyboardEvent | React.MouseEvent | undefined) => {
+    const _onOptionsClick = (e?: React.KeyboardEvent | React.MouseEvent | undefined) => {
         e?.stopPropagation();
 
         setShowJoinByPhoneButtons(show => !show);
@@ -394,17 +404,17 @@ const Prejoin = ({
     };
 
     const extraJoinButtons = getExtraJoinButtons();
-    let extraButtonsToRender = Object.values(extraJoinButtons).filter((val: any) =>
+    let _extraButtonsToRender = Object.values(extraJoinButtons).filter((val: any) =>
         !(prejoinConfig?.hideExtraJoinButtons || []).includes(val.key)
     );
 
     if (!hasJoinByPhoneButton) {
-        extraButtonsToRender = extraButtonsToRender.filter((btn: any) => btn.key !== 'by-phone');
+        _extraButtonsToRender = _extraButtonsToRender.filter((btn: any) => btn.key !== 'by-phone');
     }
-    const hasExtraJoinButtons = Boolean(extraButtonsToRender.length);
 
     return (
         <PreMeetingScreen
+            previewContent = { showAudioTest && <AudioTest inline = { true } /> }
             showDeviceStatus = { deviceStatusVisible }
             showRecordingWarning = { showRecordingWarning }
             showUnsafeRoomWarning = { showUnsafeRoomWarning }
@@ -479,7 +489,7 @@ const Prejoin = ({
                     <div className = 'fc-select'>
                         <select
                             className = 'fc-hidden-select'
-                            onChange = { e => dispatchUpdateSettings({ audioOutputDeviceId: e.target.value }) }
+                            onChange = { e => dispatch(setAudioOutputDevice(e.target.value, true)) }
                             value = { settings.audioOutputDeviceId || '' }>
                             {(availableDevices.audioOutput || []).map(d => (
                                 <option
@@ -571,6 +581,7 @@ function mapStateToProps(state: IReduxState) {
         participantId,
         prejoinConfig: state['features/base/config'].prejoinConfig,
         readOnlyName: isNameReadOnly(state),
+        showAudioTest: shouldShowAudioTestOnPrejoin(state) && !isPrejoinComputerAudioOff(state),
         showCameraPreview: !isVideoMutedByUser(state),
         showDialog: isJoinByPhoneDialogVisible(state),
         showErrorOnJoin,

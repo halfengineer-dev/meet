@@ -99,6 +99,29 @@ function sanitizeAltHost(ah: MeetingAlternativeHostRecord) {
   };
 }
 
+// Lightweight ICE/TURN server endpoint for Jitsi preCallTestICEUrl (8 KB pre-call connectivity check)
+meetingRouter.get('/turn-config', (_req, res) => {
+  const turnHost = process.env.TURN_HOST || 'turn.faceonn.com';
+  const stunUrl = `stun:${turnHost}:3478`;
+  const iceServers: Array<{ urls: string | string[]; username?: string; credential?: string }> = [
+    { urls: [stunUrl] },
+  ];
+
+  if (process.env.TURN_USERNAME && process.env.TURN_PASSWORD) {
+    iceServers.push({
+      urls: [
+        `turn:${turnHost}:3478?transport=udp`,
+        `turn:${turnHost}:3478?transport=tcp`,
+        `turns:${turnHost}:5349?transport=tcp`,
+      ],
+      username: process.env.TURN_USERNAME,
+      credential: process.env.TURN_PASSWORD,
+    });
+  }
+
+  res.json({ iceServers });
+});
+
 // Public/optional-auth room status endpoint (used by Zoom-style waiting/ended screen before entering conference)
 meetingRouter.get('/:roomId/public-info', optionalAuth, async (req: AuthenticatedRequest, res) => {
   try {

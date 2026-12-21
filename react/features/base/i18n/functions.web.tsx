@@ -1,6 +1,9 @@
 import React from 'react';
 
+import languageDetector, { migrateLegacyLanguage } from './languageDetector';
+
 export { changeLanguageBundle, translate } from './functions.any';
+export { storeUserSelectedLanguage } from './languageDetector';
 
 /**
  * The URLs a link in a translation is allowed to point to.
@@ -51,4 +54,19 @@ export function createTranslationLink(url?: string) {
  */
 export function createTranslationLineBreak() {
     return <LineBreak />;
+}
+
+/**
+ * Resolves the language to use once config.js is known. The detection chain is run again, so a language from the
+ * URL, the one the user picked or the browser one still wins over config.defaultLanguage.
+ *
+ * @param {string} _defaultLanguage - Not used on web: configLanguageDetector reads it from window.config, which is
+ * the object SET_CONFIG carries.
+ * @returns {string}
+ */
+export function resolveConfigLanguage(_defaultLanguage?: string): string {
+    migrateLegacyLanguage();
+
+    // Falls back to DEFAULT_LANGUAGE when nothing matched.
+    return languageDetector.detect() as string;
 }

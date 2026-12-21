@@ -52,7 +52,6 @@
 --
 -- Copyright (C) 2023-present 8x8, Inc.
 
-local inspect = require "inspect";
 local formdecode = require "util.http".formdecode;
 local urlencode = require "util.http".urlencode;
 local jid = require "util.jid";
@@ -119,7 +118,7 @@ local function validate_and_get_room(request)
     local room_name = urlencode(params.room) or "";
     local subdomain = urlencode(params.prefix) or "";
 
-    if not room_name then
+    if not room_name or room_name == "" then
         module:log("warn", "Missing room param for %s", room_name);
         return 400, nil;
     end
@@ -190,8 +189,6 @@ function handle_validate_room_password (event)
         body = json_msg_str;
     };
 
-    -- module:log("debug","Sending response for room password validate: %s", inspect(PUT_response));
-
     return PUT_response;
 end
 
@@ -222,7 +219,6 @@ function handle_get_room_password (event)
         };
         body = json_msg_str;
     };
-    -- module:log("debug","Sending response for room password: %s", inspect(GET_response));
 
     return GET_response;
 end

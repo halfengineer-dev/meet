@@ -71,17 +71,21 @@ const ChatMessageGroup = ({ className = '', editingMessage, messages, onCancelEd
         return null;
     }
 
+    // The ID of a visitor is not the ID of a participant, so it is not used to look up an avatar.
+    const avatarParticipantId = messages[0].isFromVisitor ? undefined : messages[0].participantId;
+
     return (
         <div className = { clsx(classes.groupContainer, className) }>
             <Avatar
                 className = { clsx(classes.avatar, 'avatar') }
-                participantId = { messages[0].participantId }
+                participantId = { avatarParticipantId }
                 size = { 32 } />
             <div className = { `${classes.messageGroup} chat-message-group ${className}` }>
                 {messages.map((message, i) => (
                     <ChatMessage
                         className = { className }
-                        isEditing = { editingMessage?.messageId === message.messageId }
+                        isEditing = { Boolean(editingMessage?.messageId)
+                            && editingMessage?.messageId === message.messageId }
                         key = { i }
                         message = { message }
                         onCancelEdit = { onCancelEdit }

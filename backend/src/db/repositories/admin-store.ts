@@ -345,7 +345,7 @@ export const DEFAULT_FEATURE_FLAGS: Array<{
   { key: 'cloud_recording', name: 'Cloud Recording', description: 'Allow server-side cloud recording for eligible rooms', enabled_globally: false },
   { key: 'ai_meeting_summary', name: 'AI Meeting Summary', description: 'Automated post-meeting summaries and action items', enabled_globally: false },
   { key: 'screen_sharing', name: 'Screen Sharing', description: 'Allow participants to share their screen', enabled_globally: true },
-  { key: 'in_meeting_chat', name: 'In-meeting Chat', description: 'Enable real-time text chat inside meetings', enabled_globally: true },
+  { key: 'in_meeting_chat', name: 'In-meeting Chat', description: 'Show or hide real-time in-meeting chat across meetings', enabled_globally: false },
   { key: 'file_sharing', name: 'File Sharing', description: 'Allow file attachments in meeting chat', enabled_globally: true },
   { key: 'virtual_backgrounds', name: 'Virtual Backgrounds', description: 'Client-side blur and custom background replacement', enabled_globally: true },
   { key: 'waiting_room', name: 'Waiting Room', description: 'Lobby/waiting room host admission controls', enabled_globally: true },

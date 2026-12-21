@@ -1,6 +1,7 @@
 import { IJitsiConference } from '../conference/reducer';
 
 export enum FakeParticipant {
+    Agent = 'Agent',
     LocalScreenShare = 'LocalScreenShare',
     RemoteScreenShare = 'RemoteScreenShare',
     SharedVideo = 'SharedVideo',
@@ -70,6 +71,7 @@ export interface IParticipantFeatures {
     'create-polls'?: boolean | string;
     'file-upload'?: boolean | string;
     'flip'?: boolean | string;
+    'in-meeting-chat'?: boolean | string;
     'inbound-call'?: boolean | string;
     'list-visitors'?: boolean | string;
     'live-translation'?: boolean | string;

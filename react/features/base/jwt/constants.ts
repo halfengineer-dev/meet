@@ -9,6 +9,7 @@ export const MEET_FEATURES: Record<string, ParticipantFeaturesKey> = {
     CREATE_POLLS: 'create-polls',
     FILE_UPLOAD: 'file-upload',
     FLIP: 'flip',
+    IN_MEETING_CHAT: 'in-meeting-chat',
     INBOUND_CALL: 'inbound-call',
     LIVESTREAMING: 'livestreaming',
     LIVE_TRANSLATION: 'live-translation',

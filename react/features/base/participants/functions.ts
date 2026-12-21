@@ -289,6 +289,16 @@ export function isRemoteScreenshareParticipant(participant?: IParticipant): bool
 }
 
 /**
+ * Returns whether the fake participant is a voice agent.
+ *
+ * @param {IParticipant|undefined} participant - The participant entity.
+ * @returns {boolean} - True if it's a voice agent participant.
+ */
+export function isVoiceAgentParticipant(participant?: IParticipant): boolean {
+    return participant?.fakeParticipant === FakeParticipant.Agent;
+}
+
+/**
  * Returns whether the fake participant is of local or virtual screenshare type.
  *
  * @param {IReduxState} state - The (whole) redux state, or redux's.

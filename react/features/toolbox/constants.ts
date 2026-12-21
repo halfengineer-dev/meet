@@ -32,27 +32,27 @@ export const THRESHOLDS = [
     },
     {
         width: 565,
-        order: [ 'microphone', 'camera', 'desktop', 'raisehand', 'reactions', 'participants-pane', 'tileview' ]
+        order: [ 'microphone', 'camera', 'desktop', 'chat', 'raisehand', 'reactions', 'participants-pane', 'tileview' ]
     },
     {
         width: 520,
-        order: [ 'microphone', 'camera', 'desktop', 'raisehand', 'participants-pane', 'tileview' ]
+        order: [ 'microphone', 'camera', 'desktop', 'chat', 'raisehand', 'participants-pane', 'tileview' ]
     },
     {
         width: 470,
-        order: [ 'microphone', 'camera', 'desktop', 'raisehand', 'participants-pane' ]
+        order: [ 'microphone', 'camera', 'desktop', 'chat', 'raisehand', 'participants-pane' ]
     },
     {
         width: 420,
-        order: [ 'microphone', 'camera', 'desktop', 'participants-pane' ]
+        order: [ 'microphone', 'camera', 'desktop', 'chat', 'participants-pane' ]
     },
     {
         width: 370,
-        order: [ 'microphone', 'camera', 'participants-pane' ]
+        order: [ 'microphone', 'camera', 'chat', 'participants-pane' ]
     },
     {
         width: 225,
-        order: [ 'microphone', 'camera' ]
+        order: [ 'microphone', 'camera', 'chat' ]
     },
     {
         width: 200,
@@ -94,6 +94,7 @@ export const MAIN_TOOLBAR_BUTTONS_PRIORITY = [
     'microphone',
     'camera',
     'desktop',
+    'chat',
     'raisehand',
     'reactions',
     'participants-pane',
@@ -147,6 +148,7 @@ export const SPINNER_COLOR = '#929292';
 export const TOOLBAR_BUTTONS: ToolbarButton[] = [
     'audiotranslation',
     'camera',
+    'chat',
     'closedcaptions',
     'custom-panel',
     'desktop',
@@ -205,6 +207,7 @@ export const NATIVE_TOOLBAR_BUTTONS: NativeToolbarButton[] = [
  * The toolbar buttons to show when in visitors mode.
  */
 export const VISITORS_MODE_BUTTONS: ToolbarButton[] = [
+    'chat',
     'closedcaptions',
     'fullscreen',
     'hangup',

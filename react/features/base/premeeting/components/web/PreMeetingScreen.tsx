@@ -1,26 +1,24 @@
 /* eslint-disable react/jsx-no-bind, react-native/no-inline-styles */
 import clsx from 'clsx';
-import React, { ReactNode, useEffect, useState, useCallback } from 'react';
-import { connect, useDispatch } from 'react-redux';
+import React, { ReactNode, useEffect, useState } from 'react';
+import { connect, useDispatch, useSelector } from 'react-redux';
 import { makeStyles } from 'tss-react/mui';
 
 import { IReduxState } from '../../../../app/types';
+import { getAuthUser } from '../../../../auth/functions';
 import { getLobbyConfig } from '../../../../lobby/functions';
-import DeviceStatus from '../../../../prejoin/components/web/preview/DeviceStatus';
 import { isRoomNameEnabled } from '../../../../prejoin/functions.web';
+import { openSettingsDialog } from '../../../../settings/actions.web';
+import { SETTINGS_TABS } from '../../../../settings/constants';
 import Toolbox from '../../../../toolbox/components/web/Toolbox';
 import { isButtonEnabled } from '../../../../toolbox/functions.web';
 import { getConferenceName } from '../../../conference/functions';
 import { PREMEETING_BUTTONS, THIRD_PARTY_PREJOIN_BUTTONS } from '../../../config/constants';
-import { openSettingsDialog } from '../../../../settings/actions.web';
-import { SETTINGS_TABS } from '../../../../settings/constants';
-import Tooltip from '../../../tooltip/components/Tooltip';
+import { getDisplayName } from '../../../settings/functions.web';
 import { isPreCallTestEnabled } from '../../functions';
 
 import ConnectionStatus from './ConnectionStatus';
 import Preview from './Preview';
-import RecordingWarning from './RecordingWarning';
-import UnsafeRoomWarning from './UnsafeRoomWarning';
 
 interface IProps {
 
@@ -58,6 +56,11 @@ interface IProps {
      * The name of the participant.
      */
     name?: string;
+
+    /**
+     * Shown over the camera preview.
+     */
+    previewContent?: ReactNode;
 
     /**
      * Indicates whether the copy url button should be shown.
@@ -199,16 +202,16 @@ const PreMeetingScreen = ({
     _roomName,
     children,
     className,
-    showDeviceStatus,
-    showRecordingWarning,
-    showUnsafeRoomWarning,
-    skipPrejoinButton,
-    title,
+    previewContent,
     videoMuted,
     videoTrack
 }: IProps) => {
-    const { classes, cx } = useStyles();
+    useStyles();
     const dispatch = useDispatch();
+    const authUser = useSelector(getAuthUser);
+    const settingsDisplayName = useSelector(getDisplayName);
+    const headerDisplayName = authUser?.name || settingsDisplayName || 'Guest';
+    const headerInitial = headerDisplayName.trim().charAt(0).toUpperCase() || 'G';
 
     const [ timeDisplay, setTimeDisplay ] = useState('');
 
@@ -244,8 +247,8 @@ const PreMeetingScreen = ({
                     <span>Faceonn</span>
                 </div>
                 <div className = 'fc-user'>
-                    <div className = 'fc-avatar'>S</div>
-                    <span className = 'fc-username'>Sourav ▾</span>
+                    <div className = 'fc-avatar'>{headerInitial}</div>
+                    <span className = 'fc-username'>{headerDisplayName}</span>
                 </div>
             </div>
 
@@ -254,7 +257,9 @@ const PreMeetingScreen = ({
                     <div className = 'fc-preview-wrapper'>
                         <Preview
                             videoMuted = { videoMuted }
-                            videoTrack = { videoTrack } />
+                            videoTrack = { videoTrack }>
+                            {previewContent}
+                        </Preview>
 
                         <div
                             className = 'fc-bg-effects-pill'
@@ -282,6 +287,7 @@ const PreMeetingScreen = ({
                     <div className = 'fc-info-banner'>
                         <span className = 'fc-info-icon'>ℹ️</span> Check your audio and video settings before joining.
                     </div>
+                    {_isPreCallTestEnabled && <ConnectionStatus />}
 
                     <div className = 'fc-form-area'>
                         <label className = 'fc-label'>Your name</label>

@@ -102,25 +102,37 @@ export default function CommunicationPage({ accessToken, adminContext, mode, ini
                 <div className = 'fa-card'>
                     <div className = 'fa-card-header'>
                         <div>
-                            <h3><MessageSquare size = { 16 } /> Global In-Meeting Chat Policy</h3>
-                            <p>Private in-meeting chat conversations are ephemeral inside XMPP/Jitsi rooms and are never exposed to administrators by default.</p>
+                            <h3><MessageSquare size = { 16 } /> In-Meeting Chat Visibility</h3>
+                            <p>Show or hide the entire Jitsi chat panel, toolbar button, message reactions, and private messaging in meetings. Enforced server-side inside issued meeting tokens.</p>
                         </div>
                     </div>
                     {chatFlag ? (
                         <div className = 'fa-flag-row'>
                             <div>
-                                <strong>{chatFlag.name}</strong>
+                                <strong>{chatFlag.name}</strong>{' '}
+                                <span className = { `fa-badge ${chatFlag.enabled_globally ? 'fa-badge-success' : 'fa-badge-muted'}` }>
+                                    {chatFlag.enabled_globally ? 'Visible in Meetings' : 'Hidden in Meetings'}
+                                </span>
                                 <div className = 'fa-muted-xs'>{chatFlag.description}</div>
                             </div>
                             <button
                                 className = { `fa-btn ${chatFlag.enabled_globally ? 'fa-btn-primary' : 'fa-btn-secondary'}` }
+                                disabled = { busy }
                                 onClick = { async () => {
-                                    await adminApi.updateFeatureFlag(accessToken, chatFlag.id, { enabledGlobally: !chatFlag.enabled_globally });
-                                    setNotice(`In-meeting chat ${!chatFlag.enabled_globally ? 'enabled' : 'disabled'} globally.`);
-                                    await loadData();
+                                    setBusy(true);
+                                    setError(null);
+                                    try {
+                                        await adminApi.updateFeatureFlag(accessToken, chatFlag.id, { enabledGlobally: !chatFlag.enabled_globally });
+                                        setNotice(`In-meeting chat is now ${!chatFlag.enabled_globally ? 'visible' : 'hidden'} in meetings.`);
+                                        await loadData();
+                                    } catch (err: any) {
+                                        setError(err.message || 'Failed to update chat visibility policy');
+                                    } finally {
+                                        setBusy(false);
+                                    }
                                 } }
                                 type = 'button'>
-                                {chatFlag.enabled_globally ? 'Enabled Globally' : 'Disabled Globally'}
+                                {chatFlag.enabled_globally ? 'Hide Chat in Meetings' : 'Show Chat in Meetings'}
                             </button>
                         </div>
                     ) : (
