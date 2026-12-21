@@ -104,6 +104,17 @@ function filter_stanza_in(stanza, session)
     return stanza;
 end
 
+-- Strip client-supplied nick and display-name elements from groupchat stanzas before
+-- any handler copies them (e.g., history or visitor relays).
+module:hook('muc-occupant-groupchat', function(event)
+    if not event.occupant then
+        return;
+    end
+
+    event.stanza:remove_children('nick', NICK_NS);
+    event.stanza:remove_children('display-name', DISPLAY_NAME_NS);
+end, 45);
+
 -- 'muc-add-history' is called in 'muc-broadcast-message' with priority 0
 -- we want to clean up message after we have processed it for history, but do it for all messages
 -- not only those that are added to history (as someone can forge a message and add 'no-store')

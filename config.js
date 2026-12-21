@@ -1585,9 +1585,10 @@ var config = {
         // Only the default ones will be available.
         // disableAddingImages: false,
 
-        // Enable the V2 processing engine. When false (default), the legacy
-        // TFLite WASM engine (V1) is used. Set to true to opt in to V2.
-        // enableV2: false,
+        // V2 is the default engine. Set to false to use the legacy TFLite WASM engine (V1).
+        // V1 and the blur background need canvas filter support, which Safari lacks.
+        // Virtual backgrounds are not available on mobile browsers.
+        // enableV2: true,
 
         // V2-only tuning knobs. These have no effect when enableV2 is false. Defaults are
         // tuned for typical hardware; most deployments should not need to override them.
@@ -1884,6 +1885,11 @@ var config = {
     //     'notify.linkToSalesforce', // shown when joining a meeting with salesforce integration
     //     'notify.localRecordingStarted', // shown when the local recording has been started
     //     'notify.localRecordingStopped', // shown when the local recording has been stopped
+    //     'notify.mediaConnectivityAtRisk', // shown when connecting takes long or the network may be blocking the call
+    //     'notify.mediaConnectivityDegraded', // shown when the call is carried over TCP, so media may lag
+    //     'notify.mediaConnectivityFailed', // shown when audio and video could not be connected
+    //     'notify.mediaConnectivityInterrupted', // shown when audio and video dropped during the call
+    //     'notify.mediaConnectivityRestored', // shown when audio and video are back after dropping or failing
     //     'notify.moderationInEffectCSTitle', // shown when user attempts to share content during AV moderation
     //     'notify.moderationInEffectTitle', // shown when user attempts to unmute audio during AV moderation
     //     'notify.moderationInEffectVideoTitle', // shown when user attempts to enable video during AV moderation
