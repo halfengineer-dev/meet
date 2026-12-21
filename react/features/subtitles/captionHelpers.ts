@@ -93,10 +93,14 @@ export function buildStageCaptionCues(
             participant?: { id?: string; name?: string; };
             stable?: string;
             unstable?: string;
-        }>,
+        }> | undefined,
         resolveDisplayName: (participantId: string, fallbackName?: string) => string,
         maxCues: number = 2
 ): Array<IStageCaptionCue> {
+    if (!transcriptMessages) {
+        return [];
+    }
+
     const cues: Array<IStageCaptionCue> = [];
 
     for (const [ id, msg ] of transcriptMessages) {

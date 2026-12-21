@@ -1,5 +1,5 @@
 import { Theme } from '@mui/material';
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useSelector } from 'react-redux';
 import { makeStyles } from 'tss-react/mui';
 
@@ -18,10 +18,14 @@ type CaptionBackground = 'auto' | 'dark' | 'transparent';
 
 interface IStyleProps {
     backgroundMode: CaptionBackground;
-    bottomOffsetPx: number;
     clientHeight?: number;
+    currentLayout?: string;
+    filmstripVisible: boolean;
     fontSizeMode: CaptionFontSize;
+    horizontalFilmstripHeight: number;
+    isLifted: boolean;
     shiftUp: boolean;
+    toolboxVisible: boolean;
 }
 
 const FONT_SCALE: Record<CaptionFontSize, number> = {
@@ -33,14 +37,28 @@ const FONT_SCALE: Record<CaptionFontSize, number> = {
 const useStyles = makeStyles<IStyleProps>()((theme: Theme, props: IStyleProps) => {
     const {
         backgroundMode,
-        bottomOffsetPx,
         clientHeight = 720,
+        currentLayout,
+        filmstripVisible,
         fontSizeMode,
-        shiftUp
+        horizontalFilmstripHeight,
+        isLifted,
+        shiftUp,
+        toolboxVisible
     } = props;
 
     const basePx = Math.max(15, Math.min(26, Math.round(clientHeight * 0.028 * FONT_SCALE[fontSizeMode])));
     const lineHeightPx = Math.round(basePx * 1.38);
+
+    // Reserve clear space above the bottom toolbar and optional horizontal filmstrip or stage badge.
+    let bottomOffsetPx = getVideospaceFloatingElementsBottomSpacing(theme, toolboxVisible);
+
+    if (currentLayout === LAYOUTS.HORIZONTAL_FILMSTRIP_VIEW && filmstripVisible && horizontalFilmstripHeight > 0) {
+        bottomOffsetPx += horizontalFilmstripHeight + 12;
+    } else if (isLifted && currentLayout !== LAYOUTS.TILE_VIEW) {
+        bottomOffsetPx += remToPixels(getStageParticipantNameLabelHeight(theme, clientHeight)) + 14;
+    }
+
     const totalBottomPx = bottomOffsetPx + (shiftUp ? 30 : 0);
 
     const cueBackgroundStyles = backgroundMode === 'dark'
@@ -101,7 +119,6 @@ const useStyles = makeStyles<IStyleProps>()((theme: Theme, props: IStyleProps) =
             overflowWrap: 'break-word',
             wordBreak: 'break-word',
             transition: 'opacity 140ms ease',
-            displayBox: 'vertical',
             '@media (max-width: 600px)': {
                 fontSize: `${Math.max(14, Math.round(basePx * 0.9))}px`,
                 lineHeight: `${Math.max(20, Math.round(lineHeightPx * 0.9))}px`
@@ -132,25 +149,25 @@ const useStyles = makeStyles<IStyleProps>()((theme: Theme, props: IStyleProps) =
  */
 export default function Captions() {
     const enabled = useSelector(areClosedCaptionsEnabled);
-    const displaySubtitles = useSelector((state: IReduxState) => state['features/subtitles']._displaySubtitles);
-    const requestingSubtitles = useSelector((state: IReduxState) => state['features/subtitles']._requestingSubtitles);
-    const transcriptMessages = useSelector((state: IReduxState) => state['features/subtitles']._transcriptMessages);
+    const displaySubtitles = useSelector((state: IReduxState) => state['features/subtitles']?._displaySubtitles);
+    const requestingSubtitles = useSelector((state: IReduxState) => state['features/subtitles']?._requestingSubtitles);
+    const transcriptMessages = useSelector((state: IReduxState) => state['features/subtitles']?._transcriptMessages);
 
     const {
         showSubtitlesOnStage = true,
         captionFontSize = 'medium',
         captionBackground = 'auto',
         captionShowSpeaker = true
-    } = useSelector((state: IReduxState) => state['features/base/settings']);
+    } = useSelector((state: IReduxState) => state['features/base/settings'] || {});
 
-    const clientHeight = useSelector((state: IReduxState) => state['features/base/responsive-ui'].clientHeight);
+    const clientHeight = useSelector((state: IReduxState) => state['features/base/responsive-ui']?.clientHeight);
     const toolboxVisible = useSelector(isToolboxVisible);
-    const shiftUp = useSelector((state: IReduxState) => state['features/toolbox'].shiftUp);
-    const isLifted = useSelector(shouldDisplayStageParticipantBadge);
+    const shiftUp = useSelector((state: IReduxState) => Boolean(state['features/toolbox']?.shiftUp));
+    const isLifted = useSelector((state: IReduxState) => Boolean(shouldDisplayStageParticipantBadge(state)));
     const currentLayout = useSelector(getCurrentLayout);
-    const filmstripVisible = useSelector((state: IReduxState) => state['features/filmstrip'].visible);
+    const filmstripVisible = useSelector((state: IReduxState) => Boolean(state['features/filmstrip']?.visible));
     const horizontalFilmstripHeight = useSelector((state: IReduxState) =>
-        state['features/filmstrip'].horizontalViewDimensions?.remoteVideosContainer?.height ?? 0
+        state['features/filmstrip']?.horizontalViewDimensions?.remoteVideosContainer?.height ?? 0
     );
 
     const cues = useSelector((state: IReduxState) =>
@@ -171,25 +188,16 @@ export default function Captions() {
         )
     );
 
-    const bottomOffsetPx = useMemo(() => {
-        // Reserve clear space above the bottom toolbar and optional horizontal filmstrip/name badge.
-        let spacing = getVideospaceFloatingElementsBottomSpacing({ spacing: (n: number) => `${n * 8}` } as Theme, toolboxVisible);
-
-        if (currentLayout === LAYOUTS.HORIZONTAL_FILMSTRIP_VIEW && filmstripVisible && horizontalFilmstripHeight > 0) {
-            spacing += horizontalFilmstripHeight + 12;
-        } else if (isLifted && currentLayout !== LAYOUTS.TILE_VIEW) {
-            spacing += remToPixels(getStageParticipantNameLabelHeight({} as Theme, clientHeight)) + 14;
-        }
-
-        return spacing;
-    }, [ clientHeight, currentLayout, filmstripVisible, horizontalFilmstripHeight, isLifted, toolboxVisible ]);
-
     const { classes, cx } = useStyles({
         backgroundMode: captionBackground,
-        bottomOffsetPx,
         clientHeight,
+        currentLayout,
+        filmstripVisible,
         fontSizeMode: captionFontSize,
-        shiftUp: Boolean(shiftUp)
+        horizontalFilmstripHeight,
+        isLifted,
+        shiftUp,
+        toolboxVisible
     });
 
     if (!enabled || !showSubtitlesOnStage || !requestingSubtitles || !displaySubtitles || cues.length === 0) {
