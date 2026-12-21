@@ -249,7 +249,12 @@ class FaceonnSttEngine:
             best_of=1,
             temperature=0.0,
             vad_filter=False,
-            condition_on_previous_text=is_final,
+            condition_on_previous_text=False,
+            compression_ratio_threshold=2.0,
+            log_prob_threshold=-0.9,
+            no_speech_threshold=0.6,
+            repetition_penalty=1.15,
+            no_repeat_ngram_size=3,
             initial_prompt=prompt,
             without_timestamps=True,
             word_timestamps=False,
@@ -358,7 +363,8 @@ async def emit_utterance(
                 "language": session.detected_lang,
             }
             await websocket.send(json.dumps(payload, ensure_ascii=False))
-            logger.debug(
+            log_fn = logger.info if is_final else logger.debug
+            log_fn(
                 "[%s] %s (%s, %.2fs audio in %.2fs): %s",
                 session.participant_id,
                 payload["type"],
