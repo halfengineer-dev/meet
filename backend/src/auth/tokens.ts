@@ -68,7 +68,7 @@ export function generateJitsiMeetingToken(params: {
   const features: Record<string, boolean> = {
     recording: true,
     livestreaming: true,
-    transcription: true,
+    transcription: Boolean(params.isModerator),
     'screen-sharing': params.meetingSettings?.allowScreenSharing !== false,
     'in-meeting-chat': chatEnabled,
     'send-groupchat': chatEnabled,
