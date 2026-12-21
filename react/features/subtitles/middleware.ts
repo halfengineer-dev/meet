@@ -113,13 +113,14 @@ MiddlewareRegistry.register(store => next => action => {
         break;
     }
     case TRANSCRIBER_JOINED: {
+        const currentSubtitlesState = store.getState()['features/subtitles'];
         const { transcription } = store.getState()['features/base/config'];
 
         if (transcription?.autoCaptionOnTranscribe) {
-            // The transcriber was started by someone else — skip metadata update
-            // to avoid overwriting the initiator's isRecordingRequested flag.
+            // Preserve listener's explicit translation target or Original (null) instead of
+            // falling back to DEFAULT_LANGUAGE so Whisper keeps Auto-detect active.
             store.dispatch(setRequestingSubtitles(
-                true, undefined, undefined, undefined, undefined, true));
+                true, true, currentSubtitlesState._language ?? null, undefined, undefined, true));
         }
 
         break;
