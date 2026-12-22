@@ -20,6 +20,18 @@ export function openHighlightDialog() {
 }
 
 /**
+ * Opens the native recording/transcription screen.
+ *
+ * @param {Object} _params - Unused web modal options kept for signature compatibility.
+ * @returns {Function}
+ */
+export function openRecordingTranscriptionDialog(_params?: { recordAudioAndVideo?: boolean; }) {
+    return () => {
+        navigate(screen.conference.recording);
+    };
+}
+
+/**
  * Displays the notification suggesting to start the recording.
  *
  * @returns {void}

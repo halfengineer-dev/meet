@@ -1,0 +1,26 @@
+{
+  "common": {
+    "appName": "Faceonn",
+    "loading": "جارٍ التحميل...",
+    "retry": "إعادة المحاولة",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "done": "تم",
+    "back": "رجوع",
+    "next": "التالي",
+    "skip": "تخطي",
+    "close": "إغلاق",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "share": "مشاركة",
+    "search": "بحث",
+    "filter": "تصفية"
+  },
+  "tabs": {
+    "home": "الرئيسية",
+    "meetings": "الاجتماعات",
+    "calendar": "التقويم",
+    "contacts": "جهات الاتصال",
+    "profile": "الملف الشخصي"
+  }
+}

@@ -3,6 +3,8 @@ import { requireAuth, optionalAuth, AuthenticatedRequest } from '../auth/middlew
 import { meetingService } from '../meetings/meeting-service';
 import { meetingCalendarService } from '../meetings/meeting-calendar-service';
 import { meetingRepository } from '../db/repositories/meeting-repository';
+import { invitationRepository } from '../db/repositories/invitation-repository';
+import { userRepository } from '../db/repositories/user-repository';
 import {
   MeetingAlternativeHostRecord,
   MeetingOccurrenceRecord,
@@ -173,6 +175,96 @@ meetingRouter.get('/users/search', async (req: AuthenticatedRequest, res) => {
   }
 });
 
+// GET /api/meetings/invitations/received - List invitations received by current user
+meetingRouter.get('/invitations/received', async (req: AuthenticatedRequest, res) => {
+  try {
+    const user = req.user!;
+    const rawInvitations = await invitationRepository.listByEmail(user.email);
+    const invitations = [];
+    for (const inv of rawInvitations) {
+      const meeting = await meetingRepository.findById(inv.meeting_id);
+      if (!meeting || meeting.series_status === 'cancelled') continue;
+      const host = await userRepository.findById(meeting.owner_user_id);
+      invitations.push({
+        id: inv.id,
+        meetingId: meeting.id,
+        roomId: meeting.room_id,
+        meetingTitle: meeting.title,
+        meetingDescription: meeting.description,
+        scheduledAt: meeting.scheduled_at ? meeting.scheduled_at.toISOString() : null,
+        durationMinutes: meeting.duration_minutes,
+        timezone: meeting.timezone,
+        hostName: host?.name || null,
+        hostEmail: host?.email || null,
+        status: inv.status,
+        invitedAt: (inv.invited_at instanceof Date ? inv.invited_at : new Date(inv.invited_at)).toISOString(),
+        respondedAt: inv.responded_at
+          ? (inv.responded_at instanceof Date ? inv.responded_at : new Date(inv.responded_at)).toISOString()
+          : null,
+      });
+    }
+    res.json({ invitations });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Failed to load invitations' });
+  }
+});
+
+// POST /api/meetings/invitations/:invitationId/respond - Accept or decline a received invitation
+meetingRouter.post('/invitations/:invitationId/respond', async (req: AuthenticatedRequest, res) => {
+  try {
+    const user = req.user!;
+    const invitationId = Array.isArray(req.params.invitationId)
+      ? req.params.invitationId[0]
+      : req.params.invitationId;
+    const status = req.body?.status;
+
+    if (status !== 'accepted' && status !== 'declined') {
+      res.status(400).json({ error: 'Status must be accepted or declined' });
+      return;
+    }
+
+    const existing = await invitationRepository.findById(invitationId);
+    if (!existing) {
+      res.status(404).json({ error: 'Invitation not found' });
+      return;
+    }
+    if (existing.email.toLowerCase() !== user.email.toLowerCase()) {
+      res.status(403).json({ error: 'You are not authorized to respond to this invitation' });
+      return;
+    }
+
+    const updated = await invitationRepository.updateStatus(invitationId, status);
+    if (!updated) {
+      res.status(404).json({ error: 'Invitation not found' });
+      return;
+    }
+    const meeting = await meetingRepository.findById(updated.meeting_id);
+    const host = meeting ? await userRepository.findById(meeting.owner_user_id) : null;
+
+    res.json({
+      invitation: {
+        id: updated.id,
+        meetingId: updated.meeting_id,
+        roomId: meeting?.room_id || '',
+        meetingTitle: meeting?.title || 'Faceonn Meeting',
+        meetingDescription: meeting?.description || null,
+        scheduledAt: meeting?.scheduled_at ? meeting.scheduled_at.toISOString() : null,
+        durationMinutes: meeting?.duration_minutes || 30,
+        timezone: meeting?.timezone || 'UTC',
+        hostName: host?.name || null,
+        hostEmail: host?.email || null,
+        status: updated.status,
+        invitedAt: (updated.invited_at instanceof Date ? updated.invited_at : new Date(updated.invited_at)).toISOString(),
+        respondedAt: updated.responded_at
+          ? (updated.responded_at instanceof Date ? updated.responded_at : new Date(updated.responded_at)).toISOString()
+          : null,
+      },
+    });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message || 'Failed to respond to invitation' });
+  }
+});
+
 // POST /api/meetings/schedule - Schedule a meeting series + initial occurrences
 meetingRouter.post('/schedule', async (req: AuthenticatedRequest, res) => {
   try {
@@ -281,7 +373,7 @@ meetingRouter.get('/:id', async (req: AuthenticatedRequest, res, next) => {
     const user = req.user!;
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
-    if (['upcoming', 'past', 'schedule', 'users'].includes(id)) {
+    if (['upcoming', 'past', 'schedule', 'users', 'invitations'].includes(id)) {
       return next();
     }
 

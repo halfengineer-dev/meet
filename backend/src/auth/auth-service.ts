@@ -318,6 +318,93 @@ export class AuthService {
     }
   }
 
+  public async updateProfile(
+    userId: string,
+    updates: { name?: string | null; avatarUrl?: string | null }
+  ): Promise<SafeUser> {
+    const user = await userRepository.findById(userId);
+    if (!user || user.status !== 'active') {
+      throw new Error('Account not found or inactive');
+    }
+
+    const patch: { name?: string | null; avatar_url?: string | null } = {};
+    if (updates.name !== undefined) {
+      const trimmed = typeof updates.name === 'string' ? updates.name.trim() : '';
+      if (!trimmed) {
+        throw new Error('Name cannot be empty');
+      }
+      if (trimmed.length > 100) {
+        throw new Error('Name must be 100 characters or fewer');
+      }
+      patch.name = trimmed;
+    }
+
+    if (updates.avatarUrl !== undefined) {
+      if (updates.avatarUrl === null || updates.avatarUrl === '') {
+        patch.avatar_url = null;
+      } else {
+        const trimmedUrl = String(updates.avatarUrl).trim();
+        if (!/^https?:\/\//i.test(trimmedUrl) || trimmedUrl.length > 1024) {
+          throw new Error('Avatar URL must be a valid HTTP(S) URL');
+        }
+        patch.avatar_url = trimmedUrl;
+      }
+    }
+
+    const updated = await userRepository.updateUser(userId, patch);
+    if (!updated) {
+      throw new Error('Failed to update profile');
+    }
+    return toSafeUser(updated);
+  }
+
+  public async changePassword(
+    userId: string,
+    params: { currentPassword: string; newPassword: string; revokeOtherSessions?: boolean },
+    meta: ClientMeta = {}
+  ): Promise<void> {
+    const user = await userRepository.findById(userId);
+    if (!user || user.status !== 'active') {
+      throw new Error('Account not found or inactive');
+    }
+
+    if (!params.currentPassword || !params.newPassword) {
+      throw new Error('Current password and new password are required');
+    }
+
+    const matches = await verifyPassword(params.currentPassword, user.password_hash);
+    if (!matches) {
+      const err: any = new Error('Current password is incorrect');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const policy = validatePasswordPolicy(params.newPassword);
+    if (!policy.valid) {
+      const err: any = new Error(policy.message || 'New password does not meet security requirements');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const password_hash = await hashPassword(params.newPassword);
+    await userRepository.updateUser(userId, { password_hash });
+
+    if (params.revokeOtherSessions) {
+      await sessionRepository.revokeAllUserSessions(userId);
+    }
+
+    await adminStore.insertSecurityEvent({
+      event_type: 'password_changed',
+      severity: 'info',
+      user_id: user.id,
+      email: user.email,
+      ip_address: meta.ipAddress || null,
+      user_agent: meta.userAgent || null,
+      country: user.country || null,
+      metadata: { revokeOtherSessions: Boolean(params.revokeOtherSessions) },
+    }).catch(() => {});
+  }
+
   public async onboardUserByAdmin(params: {
     name: string;
     email: string;

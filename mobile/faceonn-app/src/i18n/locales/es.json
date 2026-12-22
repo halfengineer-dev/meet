@@ -1,0 +1,26 @@
+{
+  "common": {
+    "appName": "Faceonn",
+    "loading": "Cargando...",
+    "retry": "Reintentar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "done": "Listo",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "skip": "Omitir",
+    "close": "Cerrar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "share": "Compartir",
+    "search": "Buscar",
+    "filter": "Filtrar"
+  },
+  "tabs": {
+    "home": "Inicio",
+    "meetings": "Reuniones",
+    "calendar": "Calendario",
+    "contacts": "Contactos",
+    "profile": "Perfil"
+  }
+}

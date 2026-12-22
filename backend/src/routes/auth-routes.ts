@@ -1,4 +1,4 @@
-import { Router, Response } from 'express';
+import { Router, Request, Response } from 'express';
 import { authService, toSafeUser } from '../auth/auth-service';
 import { resolveAdminContext } from '../admin/rbac';
 import { requireAuth, AuthenticatedRequest } from '../auth/middleware';
@@ -10,6 +10,11 @@ import { adminStore } from '../db/repositories/admin-store';
 export const authRouter = Router();
 
 const REFRESH_COOKIE_NAME = 'faceonn_refresh_token';
+
+function isMobileClient(req: Request): boolean {
+  const header = req.headers['x-client-type'];
+  return typeof header === 'string' && header.toLowerCase().trim() === 'mobile';
+}
 
 async function enrichSafeUser(safeUser: any) {
   const userRecord = await userRepository.findById(safeUser.id);
@@ -91,6 +96,7 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
     res.json({
       user: enrichedUser,
       accessToken,
+      ...(isMobileClient(req) ? { refreshToken } : {}),
     });
   } catch (err: any) {
     res.status(401).json({ error: err.message || 'Invalid email or password' });
@@ -121,6 +127,7 @@ authRouter.post('/refresh', async (req, res) => {
     res.json({
       user: enrichedUser,
       accessToken,
+      ...(isMobileClient(req) ? { refreshToken: newRefreshToken } : {}),
     });
   } catch (err: any) {
     clearRefreshCookie(res);
@@ -153,6 +160,44 @@ authRouter.get('/me', requireAuth, async (req: AuthenticatedRequest, res) => {
   res.json({
     user: enrichedUser,
   });
+});
+
+// PATCH /api/auth/me
+authRouter.patch('/me', requireAuth, async (req: AuthenticatedRequest, res) => {
+  if (!req.user) {
+    res.status(401).json({ error: 'Not authenticated' });
+    return;
+  }
+  try {
+    const { name, avatarUrl } = req.body || {};
+    const safeUser = await authService.updateProfile(req.user.id, { name, avatarUrl });
+    const enrichedUser = await enrichSafeUser(safeUser);
+    res.json({ user: enrichedUser });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message || 'Failed to update profile' });
+  }
+});
+
+// POST /api/auth/change-password
+authRouter.post('/change-password', requireAuth, async (req: AuthenticatedRequest, res) => {
+  if (!req.user) {
+    res.status(401).json({ error: 'Not authenticated' });
+    return;
+  }
+  try {
+    const { currentPassword, newPassword, revokeOtherSessions } = req.body || {};
+    await authService.changePassword(
+      req.user.id,
+      { currentPassword, newPassword, revokeOtherSessions },
+      {
+        userAgent: req.headers['user-agent'] || null,
+        ipAddress: (req.ip || req.socket.remoteAddress || null) as string | null,
+      }
+    );
+    res.json({ success: true, message: 'Password updated successfully' });
+  } catch (err: any) {
+    res.status(err.statusCode || 400).json({ error: err.message || 'Failed to update password' });
+  }
 });
 
 // GET /api/auth/sessions

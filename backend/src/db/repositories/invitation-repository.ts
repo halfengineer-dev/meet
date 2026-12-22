@@ -79,6 +79,41 @@ class InvitationRepository {
     return list.sort((a, b) => a.created_at.getTime() - b.created_at.getTime());
   }
 
+  public async findById(invitationId: string): Promise<MeetingInvitationRecord | null> {
+    if (isUsingPostgres()) {
+      const pool = getDatabasePool()!;
+      const res = await pool.query('SELECT * FROM meeting_invitations WHERE id = $1 LIMIT 1', [invitationId]);
+      return res.rows[0] || null;
+    }
+
+    for (const record of this.inMemoryInvitations.values()) {
+      if (record.id === invitationId) {
+        return { ...record };
+      }
+    }
+    return null;
+  }
+
+  public async listByEmail(email: string): Promise<MeetingInvitationRecord[]> {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (isUsingPostgres()) {
+      const pool = getDatabasePool()!;
+      const res = await pool.query(
+        'SELECT * FROM meeting_invitations WHERE LOWER(email) = $1 ORDER BY invited_at DESC',
+        [normalizedEmail]
+      );
+      return res.rows;
+    }
+
+    const list: MeetingInvitationRecord[] = [];
+    for (const record of this.inMemoryInvitations.values()) {
+      if (record.email.toLowerCase() === normalizedEmail) {
+        list.push({ ...record });
+      }
+    }
+    return list.sort((a, b) => new Date(b.invited_at).getTime() - new Date(a.invited_at).getTime());
+  }
+
   public async removeInvitation(meetingId: string, invitationId: string): Promise<boolean> {
     if (isUsingPostgres()) {
       const pool = getDatabasePool()!;

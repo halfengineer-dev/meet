@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["REPLACE_APPLE_TEAM_ID.com.faceonn.meet"],
+        "components": [
+          { "/": "/meeting/*" },
+          { "/": "/*" }
+        ]
+      }
+    ]
+  }
+}

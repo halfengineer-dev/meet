@@ -66,19 +66,19 @@ export const THRESHOLDS = [
 export const NATIVE_THRESHOLDS = [
     {
         width: 560,
-        order: [ 'microphone', 'camera', 'desktop', 'raisehand', 'tileview', 'overflowmenu', 'hangup' ]
+        order: [ 'microphone', 'camera', 'desktop', 'chat', 'raisehand', 'tileview', 'overflowmenu', 'hangup' ]
     },
     {
         width: 500,
-        order: [ 'microphone', 'camera', 'raisehand', 'tileview', 'overflowmenu', 'hangup' ]
+        order: [ 'microphone', 'camera', 'chat', 'raisehand', 'tileview', 'overflowmenu', 'hangup' ]
     },
     {
         width: 440,
-        order: [ 'microphone', 'camera', 'raisehand', 'overflowmenu', 'hangup' ]
+        order: [ 'microphone', 'camera', 'chat', 'raisehand', 'overflowmenu', 'hangup' ]
     },
     {
         width: 380,
-        order: [ 'microphone', 'camera', 'overflowmenu', 'hangup' ]
+        order: [ 'microphone', 'camera', 'chat', 'overflowmenu', 'hangup' ]
     },
     {
         width: 320,
@@ -195,6 +195,7 @@ export const TOOLBAR_BUTTONS: ToolbarButton[] = [
  */
 export const NATIVE_TOOLBAR_BUTTONS: NativeToolbarButton[] = [
     'camera',
+    'chat',
     'hangup',
     'microphone',
     'overflowmenu',

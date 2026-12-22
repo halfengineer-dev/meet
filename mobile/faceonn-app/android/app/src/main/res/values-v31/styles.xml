@@ -1,0 +1,11 @@
+<resources>
+
+    <!-- Android 12+ system splash screen configuration -->
+    <style name="LaunchTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">#EEF4FC</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#EEF4FC</item>
+    </style>
+
+</resources>

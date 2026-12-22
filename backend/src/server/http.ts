@@ -4,6 +4,8 @@ import cookieParser from 'cookie-parser';
 import { authRouter } from '../routes/auth-routes';
 import { adminRouter } from '../routes/admin-routes';
 import { meetingRouter } from '../routes/meeting-routes';
+import { notificationRouter } from '../routes/notification-routes';
+import { supportRouter } from '../routes/support-routes';
 import { apiMetricsMiddleware } from '../middleware/api-metrics';
 
 export function createHttpServer() {
@@ -40,10 +42,12 @@ export function createHttpServer() {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
   });
 
-  // Authentication, Admin & Meeting API routes
+  // Authentication, Admin, Meeting, Notification & Support API routes
   app.use('/api/auth', authRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/meetings', meetingRouter);
+  app.use('/api/notifications', notificationRouter);
+  app.use('/api/support', supportRouter);
 
   // 404 handler for API routes
   app.use('/api', (req, res) => {

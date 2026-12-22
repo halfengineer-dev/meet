@@ -54,12 +54,21 @@ CallIntegration && MiddlewareRegistry.register(store => next => action => {
     case APP_WILL_MOUNT:
         return _appWillMount(store, next, action);
 
-    case APP_WILL_UNMOUNT:
+    case APP_WILL_UNMOUNT: {
+        const currentConference = getCurrentConference(store.getState());
+
+        if (currentConference?.callUUID && isCallIntegrationEnabled(store.getState)) {
+            const activeCallUUID = currentConference.callUUID;
+
+            delete currentConference.callUUID;
+            CallIntegration.endCall(activeCallUUID)?.catch?.(() => {});
+        }
         store.dispatch({
             type: _SET_CALL_INTEGRATION_SUBSCRIPTIONS,
             subscriptions: undefined
         });
         break;
+    }
 
     case CONFERENCE_FAILED:
         return _conferenceFailed(store, next, action);
@@ -237,12 +246,12 @@ function _conferenceLeft({ getState }: IStore, next: Function, action: AnyAction
         return result;
     }
 
-    const { callUUID } = action.conference;
+    const { callUUID } = action.conference || {};
 
     if (callUUID) {
         delete action.conference.callUUID;
 
-        CallIntegration.endCall(callUUID);
+        CallIntegration.endCall(callUUID)?.catch?.(() => {});
     }
 
     return result;

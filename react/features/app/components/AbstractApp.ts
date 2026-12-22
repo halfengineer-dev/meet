@@ -35,8 +35,8 @@ export class AbstractApp<P extends IProps = IProps> extends BaseApp<P> {
     override async componentDidMount() {
         await super.componentDidMount();
 
-        // Restore authenticated user session before navigating
-        if (this.state.store) {
+        // Restore web session before navigating; mobile manages auth natively via Faceonn's auth store.
+        if (this.state.store && (typeof navigator === 'undefined' || navigator.product !== 'ReactNative')) {
             // @ts-ignore
             await this.state.store.dispatch(initAuth());
         }

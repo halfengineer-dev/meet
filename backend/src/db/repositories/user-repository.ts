@@ -181,6 +181,7 @@ class UserRepository {
     id: string,
     updates: {
       name?: string | null;
+      avatar_url?: string | null;
       role?: UserRole;
       admin_role?: PlatformAdminRole | null;
       organization_id?: string | null;
@@ -195,6 +196,7 @@ class UserRepository {
 
     const now = new Date();
     const nextName = updates.name !== undefined ? (updates.name ? updates.name.trim() : null) : existing.name;
+    const nextAvatarUrl = updates.avatar_url !== undefined ? updates.avatar_url : existing.avatar_url;
     let nextRole: UserRole = updates.role !== undefined ? (updates.role === 'admin' ? 'admin' : 'user') : existing.role;
     let nextAdminRole: PlatformAdminRole | null =
       updates.admin_role !== undefined ? updates.admin_role : (existing.admin_role ?? null);
@@ -217,11 +219,11 @@ class UserRepository {
       const pool = getDatabasePool()!;
       const res = await pool.query(
         `UPDATE users
-         SET name = $1, role = $2, admin_role = $3, organization_id = $4, country = $5,
-             email_verified = $6, status = $7, password_hash = $8, updated_at = $9
-         WHERE id = $10 AND deleted_at IS NULL
+         SET name = $1, avatar_url = $2, role = $3, admin_role = $4, organization_id = $5, country = $6,
+             email_verified = $7, status = $8, password_hash = $9, updated_at = $10
+         WHERE id = $11 AND deleted_at IS NULL
          RETURNING *`,
-        [nextName, nextRole, nextAdminRole, nextOrgId, nextCountry, nextEmailVerified, nextStatus, nextPasswordHash, now, id]
+        [nextName, nextAvatarUrl, nextRole, nextAdminRole, nextOrgId, nextCountry, nextEmailVerified, nextStatus, nextPasswordHash, now, id]
       );
       return res.rows[0] ? this.normalizeRow(res.rows[0]) : null;
     }
@@ -229,6 +231,7 @@ class UserRepository {
     const updated: UserRecord = {
       ...existing,
       name: nextName,
+      avatar_url: nextAvatarUrl,
       role: nextRole,
       admin_role: nextAdminRole,
       organization_id: nextOrgId,
