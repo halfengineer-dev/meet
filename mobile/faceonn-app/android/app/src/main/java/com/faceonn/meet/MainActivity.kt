@@ -7,6 +7,7 @@ import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import org.jitsi.meet.sdk.PictureInPictureModule
 
 class MainActivity : ReactActivity() {
 
@@ -26,10 +27,16 @@ class MainActivity : ReactActivity() {
     setIntent(intent)
   }
 
+  override fun onUserLeaveHint() {
+    super.onUserLeaveHint()
+    PictureInPictureModule.triggerAutoEnter(this)
+  }
+
   override fun onPictureInPictureModeChanged(
     isInPictureInPictureMode: Boolean,
     newConfig: Configuration
   ) {
     super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+    PictureInPictureModule.notifyPipModeChanged(isInPictureInPictureMode)
   }
 }

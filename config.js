@@ -460,19 +460,19 @@ var config = {
     //     max: 5,
     // },
 
-    // Optional screenshare settings that give more control over screen capture in the browser.
-    // screenShareSettings: {
-    //      // Show users the current tab is the preferred capture source, default: false.
-    //      desktopPreferCurrentTab: false,
-    //      // Allow users to select system audio, default: include.
-    //      desktopSystemAudio: 'include',
-    //      // Allow users to seamlessly switch which tab they are sharing without having to select the tab again.
-    //      desktopSurfaceSwitching: 'include',
-    //      // Allow a user to be shown a preference for what screen is to be captured, default: unset.
-    //      desktopDisplaySurface: undefined,
-    //      // Allow users to select the current tab as a capture source, default: exclude.
-    //      desktopSelfBrowserSurface: 'exclude'
-    // },
+    // Screenshare settings allowing users to choose entire screen, application window, or browser tab.
+    screenShareSettings: {
+        // Show users the current tab is the preferred capture source, default: false.
+        desktopPreferCurrentTab: false,
+        // Allow users to select system audio, default: include.
+        desktopSystemAudio: 'include',
+        // Allow users to seamlessly switch which tab they are sharing without having to select the tab again.
+        desktopSurfaceSwitching: 'include',
+        // Keep undefined so the native picker shows Entire Screen, Window, and Tab options.
+        desktopDisplaySurface: undefined,
+        // Allow users to select the current tab as a capture source, default: exclude.
+        desktopSelfBrowserSurface: 'exclude'
+    },
 
     // Recording
 
@@ -914,33 +914,20 @@ var config = {
     // The client id for the google APIs used for the calendar integration, youtube livestreaming, etc.
     // googleApiApplicationClientID: '<client_id>',
 
-    // Picture-in-Picture configuration.
-    // pip: {
-    //     // Enable Picture-in-Picture for browser meetings. Opt-in, defaults to false. Leave it unset to let
-    //     // users turn browser PiP on or off for themselves from the Experimental tab of the settings dialog;
-    //     // their browser remembers the choice. A value set here, through URL parameters or the iframe API is
-    //     // final and hides that setting.
-    //     enableBrowserPiP: false,
-    //     // Disable Picture-in-Picture entirely. Defaults to false.
-    //     disabled: false,
-    //     // Allow Picture-in-Picture on the prejoin page. Defaults to false.
-    //     showOnPrejoin: false,
-    //     // Show the Picture-in-Picture toolbar button when supported. Defaults to true.
-    //     showToolbarButton: true,
-    //     documentPiP: {
-    //         windowOptions: {
-    //             // Hide the browser control that returns to the opener. Defaults to false.
-    //             disallowReturnToOpener: false,
-    //             // Initial window height in pixels. Defaults to 160.
-    //             height: 160,
-    //             // Prefer the default initial placement instead of reusing the previous position and size.
-    //             // Defaults to false.
-    //             preferInitialWindowPlacement: false,
-    //             // Initial window width in pixels. Defaults to 284.
-    //             width: 284
-    //         }
-    //     }
-    // },
+    // Picture-in-Picture configuration (enableBrowserPiP left unset so Settings toggle applies cleanly).
+    pip: {
+        disabled: false,
+        showOnPrejoin: false,
+        showToolbarButton: true,
+        documentPiP: {
+            windowOptions: {
+                disallowReturnToOpener: false,
+                height: 180,
+                preferInitialWindowPlacement: false,
+                width: 320
+            }
+        }
+    },
 
     // Configs for prejoin page.
     // prejoinConfig: {
@@ -1468,49 +1455,22 @@ var config = {
     // and instead the app will continue to display in the current browser.
     // disableDeepLinking: false,
 
-    // The deeplinking config.
-    // deeplinking: {
-    //
-    //     // The desktop deeplinking config, disabled by default.
-    //     desktop: {
-    //         appName: 'Jitsi Meet',
-    //         appScheme: 'jitsi-meet,
-    //         download: {
-    //             linux:
-    //               'https://github.com/jitsi/jitsi-meet-electron/releases/latest/download/jitsi-meet-x86_64.AppImage',
-    //             macos: 'https://github.com/jitsi/jitsi-meet-electron/releases/latest/download/jitsi-meet.dmg',
-    //             windows: 'https://github.com/jitsi/jitsi-meet-electron/releases/latest/download/jitsi-meet.exe'
-    //         },
-    //         enabled: false
-    //     },
-    //     // If true, any checks to handoff to another application will be prevented
-    //     // and instead the app will continue to display in the current browser.
-    //     disabled: false,
-
-    //     // whether to hide the logo on the deep linking pages.
-    //     hideLogo: false,
-
-    //     // The ios deeplinking config.
-    //     ios: {
-    //         appName: 'Jitsi Meet',
-    //         // Specify mobile app scheme for opening the app from the mobile browser.
-    //         appScheme: 'org.jitsi.meet',
-    //         // Custom URL for downloading ios mobile app.
-    //         downloadLink: 'https://itunes.apple.com/us/app/jitsi-meet/id1165103905',
-    //     },
-
-    //     // The android deeplinking config.
-    //     android: {
-    //         appName: 'Jitsi Meet',
-    //         // Specify mobile app scheme for opening the app from the mobile browser.
-    //         appScheme: 'org.jitsi.meet',
-    //         // Custom URL for downloading android mobile app.
-    //         downloadLink: 'https://play.google.com/store/apps/details?id=org.jitsi.meet',
-    //         // Android app package name.
-    //         appPackage: 'org.jitsi.meet',
-    //         fDroidUrl: 'https://f-droid.org/en/packages/org.jitsi.meet/',
-    //     }
-    // },
+    // Deep linking config for Faceonn native mobile apps.
+    deeplinking: {
+        disabled: false,
+        hideLogo: false,
+        ios: {
+            appName: 'Faceonn',
+            appScheme: 'faceonn',
+            downloadLink: 'https://faceonn.com/download'
+        },
+        android: {
+            appName: 'Faceonn',
+            appScheme: 'faceonn',
+            appPackage: 'com.faceonn.meet',
+            downloadLink: 'https://faceonn.com/download'
+        }
+    },
 
     // // The terms, privacy and help centre URL's.
     // legalUrls: {

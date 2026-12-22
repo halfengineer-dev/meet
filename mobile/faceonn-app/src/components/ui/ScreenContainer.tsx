@@ -11,6 +11,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
+import { useOptionalTabBarScroll, FLOATING_TAB_CLEARANCE } from '@/components/navigation/TabBarScrollContext';
 import { useTheme } from '@/theme/useTheme';
 import { OfflineBanner } from './OfflineBanner';
 
@@ -36,15 +37,21 @@ export function ScreenContainer({
   refreshControl,
 }: ScreenContainerProps) {
   const theme = useTheme();
+  const tabScroll = useOptionalTabBarScroll();
+  const bottomPad = tabScroll
+    ? Math.max(theme.spacing.xxl, FLOATING_TAB_CLEARANCE)
+    : theme.spacing.xxl;
 
   const inner = scroll ? (
     <ScrollView
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      scrollEventThrottle={16}
+      onScroll={tabScroll?.handleScroll}
       refreshControl={refreshControl}
       contentContainerStyle={[
         styles.scrollContent,
-        { paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xxl },
+        { paddingHorizontal: theme.spacing.md, paddingBottom: bottomPad },
         contentContainerStyle,
       ]}>
       <View style={[styles.responsiveWrap, { maxWidth: theme.sizes.maxContentWidth }]}>

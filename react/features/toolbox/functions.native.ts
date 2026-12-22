@@ -5,7 +5,6 @@ import { TOOLBOX_ALWAYS_VISIBLE, TOOLBOX_ENABLED } from '../base/flags/constants
 import { getFeatureFlag } from '../base/flags/functions';
 import { MEET_FEATURES } from '../base/jwt/constants';
 import { isJwtFeatureEnabled } from '../base/jwt/functions';
-import { getParticipantCountWithFake } from '../base/participants/functions';
 import { toState } from '../base/redux/functions';
 import { isLocalVideoTrackDesktop } from '../base/tracks/functions.native';
 
@@ -41,12 +40,11 @@ export function isToolboxVisible(stateful: IStateful) {
     const { toolbarConfig } = state['features/base/config'];
     const { alwaysVisible } = toolbarConfig || {};
     const { enabled, visible } = state['features/toolbox'];
-    const participantCount = getParticipantCountWithFake(state);
     const alwaysVisibleFlag = getFeatureFlag(state, TOOLBOX_ALWAYS_VISIBLE, false);
     const enabledFlag = getFeatureFlag(state, TOOLBOX_ENABLED, true);
 
     return enabledFlag && enabled
-        && (alwaysVisible || visible || participantCount === 1 || alwaysVisibleFlag);
+        && (alwaysVisible || visible || alwaysVisibleFlag);
 }
 
 /**

@@ -41,6 +41,16 @@ export interface IProps {
     zOrder?: number;
 
     /**
+     * Whether automatic PiP is enabled by user preference.
+     */
+    autoPipEnabled?: boolean;
+
+    /**
+     * Whether PiP is enabled for this stage track.
+     */
+    enablePip?: boolean;
+
+    /**
      * Indicates whether zooming (pinch to zoom and/or drag) is enabled.
      */
     zoomEnabled?: boolean;
@@ -110,7 +120,9 @@ export default class AbstractVideoTrack<P extends IProps> extends Component<P> {
                 && videoTrack.videoType === 'desktop';
 
         return (
-            <Video
+            <Video // @ts-ignore
+                autoPipEnabled = { this.props.autoPipEnabled } // @ts-ignore
+                iosPipEnabled = { Boolean(this.props.enablePip && videoTrack && !videoTrack.local) }
                 mirror = { videoTrack?.mirror }
                 onPlaying = { this._onVideoPlaying }
 

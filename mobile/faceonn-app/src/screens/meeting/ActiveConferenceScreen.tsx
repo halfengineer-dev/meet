@@ -1,15 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
+  AppState,
   BackHandler,
+  DeviceEventEmitter,
   Modal,
+  NativeModules,
   Platform,
   Pressable,
+  StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { StackScreenProps } from '@react-navigation/stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JitsiMeeting, JitsiRefProps } from '@jitsi/react-native-sdk';
 import { Shield, WifiOff } from 'lucide-react-native';
 import { RootStackParamList } from '@/navigation/types';
@@ -20,6 +26,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useDeviceStore } from '@/store/useDeviceStore';
 import { useMeetingStore } from '@/store/useMeetingStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
+import { buildMeetingShareUrl } from '@/utils/deepLink';
 import { useTheme } from '@/theme/useTheme';
 import { useAppTranslation } from '@/i18n/useAppTranslation';
 import { ClayCard } from '@/components/ui/ClayCard';
@@ -30,6 +37,7 @@ type Props = StackScreenProps<RootStackParamList, 'ActiveConference'>;
 
 export function ActiveConferenceScreen({ navigation, route }: Props) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { t } = useAppTranslation();
   const env = getEnvConfig();
   const jitsiRef = useRef<JitsiRefProps>(null);
@@ -46,20 +54,115 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
   const guestDisplayName = useMeetingStore(state => state.guestDisplayName);
   const audioMuted = useMeetingStore(state => state.prejoinAudioMuted);
   const videoMuted = useMeetingStore(state => state.prejoinVideoMuted);
+  const screenShareLifecycle = useMeetingStore(state => state.screenShareLifecycle);
+  const screenShareError = useMeetingStore(state => state.screenShareError);
+  const pipLifecycle = useMeetingStore(state => state.pipLifecycle);
+  const pipError = useMeetingStore(state => state.pipError);
+  const setMeetingLifecycle = useMeetingStore(state => state.setMeetingLifecycle);
+  const setScreenShareState = useMeetingStore(state => state.setScreenShareState);
+  const setPipState = useMeetingStore(state => state.setPipState);
+  const setAppLifecycle = useMeetingStore(state => state.setAppLifecycle);
   const clearActiveMeeting = useMeetingStore(state => state.clearActiveMeeting);
 
   const captionsDefault = usePreferencesStore(state => state.captionsEnabledDefault);
   const captionLanguage = usePreferencesStore(state => state.captionLanguage);
+  const autoPipEnabled = usePreferencesStore(state => state.autoPipEnabled);
 
   const isHost = role === 'owner' || role === 'moderator';
   const [leaveModalVisible, setLeaveModalVisible] = useState(false);
   const [endingAll, setEndingAll] = useState(false);
   const [joinedAt, setJoinedAt] = useState<number | null>(null);
   const [participantCount, setParticipantCount] = useState(1);
+  const [chromeVisible, setChromeVisible] = useState(true);
+  const [liveAudioMuted, setLiveAudioMuted] = useState(audioMuted);
+  const chromeOpacity = useRef(new Animated.Value(1)).current;
   const peakParticipantsRef = useRef(1);
   const closedHandledRef = useRef(false);
+  const isInPipMode = pipLifecycle === 'active';
 
   const { roomId, jitsiRoomName } = route.params;
+
+  useEffect(() => {
+    setMeetingLifecycle('connecting');
+    setPipState(autoPipEnabled ? 'available' : 'disabled', null);
+  }, [autoPipEnabled, setMeetingLifecycle, setPipState]);
+
+  useEffect(() => {
+    if (!isConnected && joinedAt) {
+      setMeetingLifecycle('reconnecting');
+    } else if (isConnected && joinedAt) {
+      setMeetingLifecycle('connected');
+    }
+  }, [isConnected, joinedAt, setMeetingLifecycle]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', nextState => {
+      if (nextState === 'active') {
+        setAppLifecycle('foreground');
+      } else if (nextState === 'inactive') {
+        setAppLifecycle('inactive');
+      } else {
+        setAppLifecycle('background');
+      }
+    });
+    return () => sub.remove();
+  }, [setAppLifecycle]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+
+    const modeSub = DeviceEventEmitter.addListener(
+      'onPictureInPictureModeChanged',
+      (evt?: { isInPictureInPictureMode?: boolean }) => {
+        const entering = Boolean(evt?.isInPictureInPictureMode);
+        setPipState(entering ? 'active' : autoPipEnabled ? 'available' : 'disabled', null);
+      },
+    );
+
+    const actionSub = DeviceEventEmitter.addListener(
+      'onPictureInPictureAction',
+      (evt?: { action?: string }) => {
+        if (evt?.action === 'toggleAudio') {
+          const nextMuted = !liveAudioMuted;
+          setLiveAudioMuted(nextMuted);
+          jitsiRef.current?.setAudioMuted?.(nextMuted);
+          NativeModules.PictureInPicture?.setAudioMutedState?.(nextMuted);
+        } else if (evt?.action === 'hangup') {
+          try {
+            jitsiRef.current?.close();
+          } catch {
+            // Ignore if already closed
+          }
+        }
+      },
+    );
+
+    return () => {
+      modeSub.remove();
+      actionSub.remove();
+    };
+  }, [autoPipEnabled, liveAudioMuted, setPipState]);
+
+  useEffect(() => {
+    Animated.timing(chromeOpacity, {
+      toValue: chromeVisible ? 1 : 0,
+      duration: 220,
+      useNativeDriver: true,
+    }).start();
+  }, [chromeOpacity, chromeVisible]);
+
+  // Fallback 5-second auto-hide timer for host overlay pill on mount/show
+  useEffect(() => {
+    if (!chromeVisible) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setChromeVisible(false);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [chromeVisible]);
 
   const finishAndNavigateEnded = useCallback(
     (reason: 'left' | 'ended_by_host' | 'kicked' | 'error' | 'expired') => {
@@ -118,6 +221,36 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
     return () => sub.remove();
   }, []);
 
+  const faceonnBarColors = useMemo(
+    () => ({
+      mode: theme.mode,
+      isAmoled: theme.isAmoled,
+      primary: theme.colors.primary,
+      background: theme.isAmoled ? '#000000' : theme.mode === 'dark' ? '#070D1D' : '#0B1325',
+      surface: theme.isAmoled
+        ? '#09090D'
+        : theme.mode === 'dark'
+          ? 'rgba(15, 23, 42, 0.92)'
+          : 'rgba(255, 255, 255, 0.94)',
+      barBg: theme.isAmoled
+        ? 'rgba(12, 12, 16, 0.78)'
+        : 'rgba(18, 18, 22, 0.74)',
+      pillBg: 'rgba(255, 255, 255, 0.14)',
+      border: 'rgba(255, 255, 255, 0.10)',
+      textPrimary: '#FFFFFF',
+      textSecondary: theme.colors.textSecondary,
+      danger: theme.colors.danger,
+      actionSoft: theme.colors.actionSoft,
+      roomId: activeMeeting?.roomId || roomId,
+      meetingTitle: activeMeeting?.title || (user?.name ? `${user.name}'s Meeting` : 'Faceonn Meeting'),
+      passcode: (activeMeeting as { passcode?: string } | null)?.passcode || (activeMeeting?.hasPasscode ? 'Protected' : 'None'),
+      hostName: user?.name || guestDisplayName || 'Host',
+      meetingUrl: buildMeetingShareUrl(activeMeeting?.roomId || roomId),
+      autoPipEnabled,
+    }),
+    [activeMeeting, autoPipEnabled, guestDisplayName, roomId, theme, user],
+  );
+
   const jitsiConfig = useMemo(() => {
     const allowChat = activeMeeting?.settings?.allowChat !== false;
     const muteOnEntry = Boolean(activeMeeting?.settings?.muteOnEntry);
@@ -129,6 +262,20 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
       disableChat: !allowChat,
       subject: activeMeeting?.title || 'Faceonn Meeting',
       prejoinConfig: { enabled: false },
+      toolbarConfig: {
+        alwaysVisible: false,
+        initialTimeout: 5000,
+        timeout: 5000,
+        backgroundColor: faceonnBarColors.barBg,
+      },
+      faceonnTheme: faceonnBarColors,
+      logging: {
+        defaultLogLevel: 'warn',
+        loggers: {
+          'xmpp:StropheErrorHandler': 'off',
+          'xmpp:strophe.jingle': 'error',
+        },
+      },
       transcription: {
         enabled: true,
         autoCaptionOnRecord: false,
@@ -138,7 +285,7 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
       deeplinking: { disabled: true },
       disableInviteFunctions: false,
     };
-  }, [activeMeeting, audioMuted, captionLanguage, isHost, videoMuted]);
+  }, [activeMeeting, audioMuted, captionLanguage, faceonnBarColors, isHost, videoMuted]);
 
   const jitsiFlags = useMemo(() => {
     const allowChat = activeMeeting?.settings?.allowChat !== false;
@@ -152,7 +299,7 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
       'android.screensharing.enabled': allowScreenShare,
       'ios.screensharing.enabled': allowScreenShare,
       'close-captions.enabled': true,
-      'pip.enabled': true,
+      'pip.enabled': autoPipEnabled,
       'call-integration.enabled': Platform.OS === 'ios',
       'recording.enabled': allowRecording,
       'live-streaming.enabled': false,
@@ -167,7 +314,7 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
       'conference-timer.enabled': true,
       'invite.enabled': false,
     };
-  }, [activeMeeting, isHost]);
+  }, [activeMeeting, autoPipEnabled, isHost]);
 
   const userInfo = useMemo(
     () => ({
@@ -246,7 +393,11 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
   }
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: faceonnBarColors.background }]}>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor={faceonnBarColors.background}
+      />
       <JitsiMeeting
         ref={jitsiRef}
         serverURL={env.jitsiServerUrl}
@@ -259,12 +410,43 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
         eventListeners={{
           onConferenceJoined: () => {
             setJoinedAt(Date.now());
+            setMeetingLifecycle('connected');
+            setChromeVisible(true);
             if (isHost && activeMeeting && user) {
               meetingService.recordHostJoined(activeMeeting.id, activeSession?.id).catch(() => {});
             }
             if (captionsDefault) {
               logger.info('ActiveConference', 'User prefers captions enabled by default');
             }
+          },
+          onAudioMutedChanged: (muted: boolean) => {
+            const nextMuted = Boolean(muted);
+            setLiveAudioMuted(nextMuted);
+            NativeModules.PictureInPicture?.setAudioMutedState?.(nextMuted);
+          },
+          onScreenShareToggled: ({ sharing }: { sharing: boolean }) => {
+            setScreenShareState(sharing ? 'active' : 'idle', null);
+          },
+          onScreenShareStateChanged: ({
+            state: nextState,
+            error: nextErr,
+          }: {
+            state: 'idle' | 'permission_requested' | 'starting' | 'active' | 'stopping' | 'failed';
+            error?: string | null;
+          }) => {
+            setScreenShareState(nextState, nextErr ?? null);
+          },
+          onPipStateChanged: ({
+            state: nextPip,
+            error: nextErr,
+          }: {
+            state: 'unsupported' | 'disabled' | 'available' | 'entering' | 'active' | 'exiting';
+            error?: string | null;
+          }) => {
+            setPipState(nextPip, nextErr ?? null);
+          },
+          onToolboxVisibilityChanged: ({ visible }: { visible: boolean }) => {
+            setChromeVisible(Boolean(visible));
           },
           onParticipantJoined: () => {
             setParticipantCount(prev => {
@@ -288,21 +470,67 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
       />
 
       {!isConnected ? (
-        <View style={[styles.reconnectPill, { backgroundColor: theme.colors.danger }]}>
+        <View
+          style={[
+            styles.reconnectPill,
+            {
+              top: Math.max(insets.top, 16) + 64,
+              backgroundColor: theme.colors.danger,
+            },
+          ]}>
           <WifiOff size={14} color="#FFFFFF" />
           <Text style={styles.pillText}>{t('conference.reconnecting')}</Text>
         </View>
       ) : null}
 
-      {isHost ? (
+      {!isInPipMode && (screenShareError || pipError) ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Host leave or end options"
-          onPress={() => setLeaveModalVisible(true)}
-          style={[styles.hostBadgeBtn, { backgroundColor: 'rgba(15, 23, 42, 0.72)' }]}>
-          <Shield size={14} color="#A1AAFF" />
-          <Text style={styles.hostBadgeText}>Host • {participantCount}</Text>
+          accessibilityLabel="Dismiss notice"
+          onPress={() => {
+            if (screenShareError) setScreenShareState(screenShareLifecycle, null);
+            if (pipError) setPipState(pipLifecycle, null);
+          }}
+          style={[
+            styles.noticeBanner,
+            {
+              top: Math.max(insets.top, 16) + 64,
+              backgroundColor: faceonnBarColors.barBg,
+              borderColor: faceonnBarColors.border,
+            },
+          ]}>
+          <Text style={styles.pillText}>{screenShareError || pipError}</Text>
         </Pressable>
+      ) : null}
+
+      {isHost && !isInPipMode ? (
+        <Animated.View
+          pointerEvents={chromeVisible ? 'auto' : 'none'}
+          style={[
+            styles.hostBadgeWrap,
+            {
+              top: Math.max(insets.top, 16) + 66,
+              opacity: chromeOpacity,
+            },
+          ]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Host leave or end options"
+            testID="conference-host-badge"
+            onPress={() => setLeaveModalVisible(true)}
+            style={[
+              styles.hostBadgeBtn,
+              {
+                backgroundColor: faceonnBarColors.barBg,
+                borderColor: faceonnBarColors.border,
+              },
+            ]}>
+            <Shield size={14} color={theme.colors.primary} />
+            <Text style={[styles.hostBadgeText, { color: '#FFFFFF' }]}>
+              Host • {participantCount}
+            </Text>
+          </Pressable>
+        </Animated.View>
       ) : null}
 
       <Modal
@@ -310,63 +538,109 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
         transparent
         animationType="fade"
         onRequestClose={() => setLeaveModalVisible(false)}>
-        <View style={[styles.modalOverlay, { backgroundColor: theme.colors.overlay }]}>
-          <ClayCard elevated style={styles.modalCard}>
-            <Text style={[theme.typography.h2, { color: theme.colors.textPrimary }]}>
-              {t('conference.leaveConfirmTitle')}
-            </Text>
-            <Text style={[theme.typography.bodySmall, { color: theme.colors.textSecondary }]}>
-              {isHost
-                ? 'Choose whether to leave quietly or end the session for all participants.'
-                : 'Leave this meeting? You can rejoin while the session stays active.'}
-            </Text>
+        <View style={styles.endOverlayBackdrop}>
+          <Pressable
+            accessibilityLabel={t('common.cancel')}
+            onPress={() => setLeaveModalVisible(false)}
+            style={styles.flexSpacer}
+          />
+          <View
+            style={[
+              styles.endActionsStack,
+              { paddingBottom: Math.max(insets.bottom, 16) + 8 },
+            ]}>
+            {!isInPipMode && (screenShareError || pipError) ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss notice"
+          onPress={() => {
+            if (screenShareError) setScreenShareState(screenShareLifecycle, null);
+            if (pipError) setPipState(pipLifecycle, null);
+          }}
+          style={[
+            styles.noticeBanner,
+            {
+              top: Math.max(insets.top, 16) + 64,
+              backgroundColor: faceonnBarColors.barBg,
+              borderColor: faceonnBarColors.border,
+            },
+          ]}>
+          <Text style={styles.pillText}>{screenShareError || pipError}</Text>
+        </Pressable>
+      ) : null}
 
-            <View style={styles.modalActions}>
-              <ClayButton title={t('conference.leaveMeeting')} variant="secondary" onPress={handleLeaveSelf} />
+      {isHost && !isInPipMode ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  activeMeeting?.meetingType === 'recurring'
+                    ? t('meetings.endOccurrence')
+                    : 'End meeting for all'
+                }
+                disabled={endingAll}
+                onPress={handleEndOccurrenceForAll}
+                style={({ pressed }) => [
+                  styles.endActionBtn,
+                  styles.endForAllBtn,
+                  pressed && styles.endPressed,
+                ]}>
+                <Text style={styles.endForAllText}>
+                  {activeMeeting?.meetingType === 'recurring'
+                    ? t('meetings.endOccurrence')
+                    : 'End meeting for all'}
+                </Text>
+              </Pressable>
+            ) : null}
 
-              {isHost ? (
-                <>
-                  <ClayButton
-                    title={
-                      activeMeeting?.meetingType === 'recurring'
-                        ? t('meetings.endOccurrence')
-                        : t('conference.endForEveryone')
-                    }
-                    variant="danger"
-                    loading={endingAll}
-                    onPress={handleEndOccurrenceForAll}
-                  />
-                  {activeMeeting?.meetingType === 'recurring' ? (
-                    <ClayButton
-                      title={t('meetings.endSeries')}
-                      variant="danger"
-                      loading={endingAll}
-                      onPress={() => {
-                        Alert.alert(
-                          t('meetings.endSeries'),
-                          'This will end the live call and cancel all future occurrences.',
-                          [
-                            { text: t('common.cancel'), style: 'cancel' },
-                            {
-                              text: t('meetings.endSeries'),
-                              style: 'destructive',
-                              onPress: handleEndSeriesForAll,
-                            },
-                          ],
-                        );
-                      }}
-                    />
-                  ) : null}
-                </>
-              ) : null}
+            {isHost && activeMeeting?.meetingType === 'recurring' ? (
+              <Pressable
+                accessibilityRole="button"
+                disabled={endingAll}
+                onPress={() => {
+                  Alert.alert(
+                    t('meetings.endSeries'),
+                    'This will end the live call and cancel all future occurrences.',
+                    [
+                      { text: t('common.cancel'), style: 'cancel' },
+                      {
+                        text: t('meetings.endSeries'),
+                        style: 'destructive',
+                        onPress: handleEndSeriesForAll,
+                      },
+                    ],
+                  );
+                }}
+                style={({ pressed }) => [
+                  styles.endActionBtn,
+                  styles.secondaryGlassBtn,
+                  pressed && styles.endPressed,
+                ]}>
+                <Text style={styles.leaveActionText}>{t('meetings.endSeries')}</Text>
+              </Pressable>
+            ) : null}
 
-              <ClayButton
-                title={t('common.cancel')}
-                variant="ghost"
-                onPress={() => setLeaveModalVisible(false)}
-              />
-            </View>
-          </ClayCard>
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleLeaveSelf}
+              style={({ pressed }) => [
+                styles.endActionBtn,
+                styles.secondaryGlassBtn,
+                pressed && styles.endPressed,
+              ]}>
+              <Text style={styles.leaveActionText}>Leave meeting</Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setLeaveModalVisible(false)}
+              style={({ pressed }) => [
+                styles.endActionBtn,
+                styles.secondaryGlassBtn,
+                pressed && styles.endPressed,
+              ]}>
+              <Text style={styles.cancelActionText}>{t('common.cancel')}</Text>
+            </Pressable>
+          </View>
         </View>
       </Modal>
     </View>
@@ -394,7 +668,6 @@ const styles = StyleSheet.create({
   },
   reconnectPill: {
     position: 'absolute',
-    top: 52,
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
@@ -408,35 +681,78 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  hostBadgeBtn: {
+  hostBadgeWrap: {
     position: 'absolute',
-    top: 52,
     end: 14,
+  },
+  noticeBanner: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    zIndex: 30,
+  },
+  hostBadgeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
+    borderWidth: 1,
+    paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
   },
   hostBadgeText: {
-    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '600',
   },
-  modalOverlay: {
+  endOverlayBackdrop: {
     flex: 1,
+    backgroundColor: 'rgba(18, 18, 22, 0.78)',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 16,
+  },
+  flexSpacer: {
+    flex: 1,
+  },
+  endActionsStack: {
+    width: '100%',
+    maxWidth: 500,
+    alignSelf: 'center',
+    gap: 10,
+  },
+  endActionBtn: {
+    height: 54,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
   },
-  modalCard: {
-    width: '100%',
-    maxWidth: 380,
-    gap: 12,
+  endForAllBtn: {
+    backgroundColor: '#E11D48',
   },
-  modalActions: {
-    gap: 10,
-    marginTop: 6,
+  secondaryGlassBtn: {
+    backgroundColor: 'rgba(62, 62, 68, 0.88)',
+    borderWidth: 0.5,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  endForAllText: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  leaveActionText: {
+    color: '#FB7185',
+    fontSize: 17,
+    fontWeight: '500',
+  },
+  cancelActionText: {
+    color: '#38BDF8',
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  endPressed: {
+    opacity: 0.84,
   },
 });

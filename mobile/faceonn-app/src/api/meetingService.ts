@@ -4,11 +4,57 @@ import {
   Meeting,
   MeetingDetailsResponse,
   MeetingOccurrence,
+  MeetingStatus,
   PublicMeetingInfo,
+  PublicMeetingStatus,
   ScheduleMeetingPayload,
   ScheduleMeetingResponse,
   UserSearchResult,
 } from './types';
+
+const VALID_PUBLIC_STATUSES: ReadonlySet<PublicMeetingStatus> = new Set([
+  'not_found',
+  'cancelled',
+  'expired',
+  'ended',
+  'waiting_for_host',
+  'active',
+]);
+
+export function normalizePublicMeetingInfo(
+  raw: PublicMeetingInfo & { status?: PublicMeetingStatus | MeetingStatus },
+): PublicMeetingInfo {
+  const rawStatus = raw.status as PublicMeetingStatus | MeetingStatus | undefined;
+  const candidateStatus = raw.resolutionStatus ?? rawStatus;
+  let status: PublicMeetingStatus = 'not_found';
+  if (candidateStatus && VALID_PUBLIC_STATUSES.has(candidateStatus as PublicMeetingStatus)) {
+    status = candidateStatus as PublicMeetingStatus;
+  } else if (rawStatus === 'scheduled') {
+    status = 'waiting_for_host';
+  } else if (raw.exists === false) {
+    status = 'not_found';
+  }
+
+  const resolvedScheduledAt =
+    raw.scheduledAt ??
+    raw.activeOccurrence?.scheduledAt ??
+    raw.nextOccurrence?.scheduledAt ??
+    null;
+
+  return {
+    ...raw,
+    status,
+    rawStatus:
+      rawStatus && !VALID_PUBLIC_STATUSES.has(rawStatus as PublicMeetingStatus)
+        ? (rawStatus as MeetingStatus)
+        : raw.rawStatus,
+    meetingId: raw.meetingId ?? raw.id,
+    scheduledAt: resolvedScheduledAt,
+    requiresPasscode: Boolean(raw.requiresPasscode ?? raw.passcodeEnabled),
+    requiresAuthentication: Boolean(raw.requiresAuthentication ?? raw.requireAuthentication),
+    isHost: Boolean(raw.isHost ?? raw.isOwner ?? raw.isAlternativeHost),
+  };
+}
 
 export const meetingService = {
   async getTurnConfig(): Promise<{ iceServers: Array<{ urls: string | string[]; username?: string; credential?: string }> }> {
@@ -20,7 +66,7 @@ export const meetingService = {
     const { data } = await apiClient.get<PublicMeetingInfo>(
       `/api/meetings/${encodeURIComponent(roomId.trim())}/public-info`,
     );
-    return data;
+    return normalizePublicMeetingInfo(data);
   },
 
   async guestJoin(

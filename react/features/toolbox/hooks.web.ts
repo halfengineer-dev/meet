@@ -48,6 +48,7 @@ import { shouldDisplayReactionsButtons } from '../reactions/functions.any';
 import { useReactionsButton } from '../reactions/hooks.web';
 import { useLiveStreamingButton, useRecordingButton } from '../recording/hooks.web';
 import { isSalesforceEnabled } from '../salesforce/functions';
+import { useAnnotateButton } from '../screen-annotation/hooks.web';
 import { startScreenShareFlow } from '../screen-share/actions.web';
 import ShareAudioButton from '../screen-share/components/web/ShareAudioButton';
 import { isScreenAudioSupported, isScreenVideoShared } from '../screen-share/functions';
@@ -316,8 +317,10 @@ export function useToolboxButtons(
     const _invite = useInviteButton();
     const customPanel = useCustomPanelButton();
     const togglePiPButton = usePipToggleButton();
+    const annotateButton = useAnnotateButton();
 
     const buttons: { [key in ToolbarButton]?: IToolboxButton; } = {
+        annotate: annotateButton,
         microphone,
         camera,
         profile,

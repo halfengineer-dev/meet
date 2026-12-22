@@ -51,6 +51,7 @@ import '../shared-browser/reducer';
 import '../shared-video/reducer';
 import '../shared-pdf/reducer';
 import '../subtitles/reducer';
+import '../screen-annotation/reducer';
 import '../screen-share/reducer';
 import '../toolbox/reducer';
 import '../transcribing/reducer';

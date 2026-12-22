@@ -1,6 +1,8 @@
 import { NativeModules } from 'react-native';
 
 import { IStore } from '../../app/types';
+import { getAppProp } from '../../base/app/functions';
+import { triggerManualIosPip } from '../../base/media/components/native/Video';
 import Platform from '../../base/react/Platform.native';
 
 import { ENTER_PICTURE_IN_PICTURE } from './actionTypes';
@@ -8,35 +10,69 @@ import { isPipEnabled } from './functions';
 import logger from './logger';
 
 /**
- * Enters (or rather initiates entering) picture-in-picture.
- * Helper function to enter PiP mode. This is triggered by user request
- * (either pressing the button in the toolbox or the home button on Android)
- * and this triggers the PiP mode, iff it's available and we are in a
- * conference.
+ * Enters (or rather initiates entering) picture-in-picture without ever risking
+ * conference termination if PiP is unavailable or restricted by the OS.
  *
  * @public
  * @returns {Function}
  */
 export function enterPictureInPicture() {
     return (dispatch: IStore['dispatch'], getState: IStore['getState']) => {
-        // XXX At the time of this writing this action can only be dispatched by
-        // the button which is on the conference view, which means that it's
-        // fine to enter PiP mode.
-        if (isPipEnabled(getState())) {
-            const { PictureInPicture } = NativeModules;
-            const p
-                = Platform.OS === 'android'
-                    ? PictureInPicture
-                        ? PictureInPicture.enterPictureInPicture()
-                        : Promise.reject(
-                            new Error('Picture-in-Picture not supported'))
-                    : Promise.resolve();
+        const state = getState();
+        const handlers = getAppProp({ getState: () => state } as any, 'rnSdkHandlers');
 
-            p.catch((e: string) => logger.warn(`Error entering PiP mode: ${e}`));
+        if (!isPipEnabled(state)) {
+            handlers?.onPipStateChanged?.({ state: 'disabled', error: null });
 
-            // We should still dispatch ENTER_PICTURE_IN_PICTURE for cases where
-            // the external app needs to handle the event (ie. react-native-sdk)
-            p.finally(() => dispatch({ type: ENTER_PICTURE_IN_PICTURE }));
+            return;
         }
+
+        const { PictureInPicture } = NativeModules;
+
+        handlers?.onPipStateChanged?.({ state: 'entering', error: null });
+
+        if (Platform.OS === 'android') {
+            if (!PictureInPicture?.enterPictureInPicture) {
+                handlers?.onPipStateChanged?.({
+                    state: 'unsupported',
+                    error: 'Picture-in-Picture is not supported on this device'
+                });
+
+                return;
+            }
+
+            Promise.resolve(PictureInPicture.enterPictureInPicture())
+                .then((entered: any) => {
+                    if (entered === false) {
+                        handlers?.onPipStateChanged?.({
+                            state: 'available',
+                            error: 'Picture-in-Picture unavailable right now'
+                        });
+                    }
+                    dispatch({ type: ENTER_PICTURE_IN_PICTURE });
+                })
+                .catch((e: any) => {
+                    logger.warn(`Error entering PiP mode: ${e?.message || e}`);
+                    handlers?.onPipStateChanged?.({
+                        state: 'available',
+                        error: e?.message || 'Picture-in-Picture could not be started'
+                    });
+                });
+
+            return;
+        }
+
+        if (Platform.OS === 'ios') {
+            const started = triggerManualIosPip();
+
+            if (!started) {
+                handlers?.onPipStateChanged?.({
+                    state: 'available',
+                    error: 'PiP activates on iOS when another participant’s video is visible.'
+                });
+            }
+        }
+
+        dispatch({ type: ENTER_PICTURE_IN_PICTURE });
     };
 }

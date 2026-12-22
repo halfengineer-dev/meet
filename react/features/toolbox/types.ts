@@ -16,7 +16,8 @@ export interface IToolboxNativeButton {
     text?: string;
 }
 
-export type ToolbarButton = 'audiotranslation' |
+export type ToolbarButton = 'annotate' |
+    'audiotranslation' |
     'camera' |
     'chat' |
     'closedcaptions' |

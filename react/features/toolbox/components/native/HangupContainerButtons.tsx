@@ -1,21 +1,14 @@
 import React from 'react';
-import { useSelector } from 'react-redux';
 
-import { IReduxState } from '../../../app/types';
 import { IProps as AbstractButtonProps } from '../../../base/toolbox/components/AbstractButton';
-import HangupButton from '../HangupButton';
 
 import HangupMenuButton from './HangupMenuButton';
 
-const HangupContainerButtons = (props: AbstractButtonProps) => {
-    const { conference } = useSelector((state: IReduxState) => state['features/base/conference']);
-    const endConferenceSupported = conference?.isEndConferenceSupported();
+const HangupContainerButtons = (props: AbstractButtonProps) => (
 
-    return endConferenceSupported
-
-        // @ts-ignore
-        ? <HangupMenuButton { ...props } />
-        : <HangupButton { ...props } />;
-};
+    // Always show the blurred End/Leave/Cancel confirmation overlay when End is tapped.
+    // @ts-ignore
+    <HangupMenuButton { ...props } />
+);
 
 export default HangupContainerButtons;

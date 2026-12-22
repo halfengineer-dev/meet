@@ -3,6 +3,7 @@ import { debounce } from 'lodash-es';
 import { IStore } from '../../app/types';
 import { SET_FILMSTRIP_ENABLED } from '../../filmstrip/actionTypes';
 import { APP_STATE_CHANGED } from '../../mobile/background/actionTypes';
+import { isPipEnabled } from '../../mobile/picture-in-picture/functions';
 import {
     SET_CAR_MODE,
     VIRTUAL_SCREENSHARE_REMOTE_PARTICIPANTS_UPDATED
@@ -44,10 +45,14 @@ const _updateLastN = debounce(({ dispatch, getState }: IStore) => {
     // 3. -1 as the default value.
     let lastNSelected = config.startLastN ?? (config.channelLastN ?? -1);
 
-    // Because this is shared, on web appState is always undefined,
-    // meaning that it is never active
-    if (navigator.product === 'ReactNative' && (appState !== 'active' || carMode)) {
+    // Preserve remote stage video stream when PiP is eligible/active in background;
+    // otherwise drop lastN to 0 in background / CarMode to conserve bandwidth.
+    const pipEligible = isPipEnabled(state);
+
+    if (navigator.product === 'ReactNative' && carMode) {
         lastNSelected = 0;
+    } else if (navigator.product === 'ReactNative' && appState !== 'active') {
+        lastNSelected = pipEligible ? Math.max(1, lastNSelected === -1 ? 1 : Math.min(lastNSelected, 2)) : 0;
     } else if (audioOnly) {
         const { remoteScreenShares, tileViewEnabled } = state['features/video-layout'];
         const largeVideoParticipantId = state['features/large-video'].participantId;

@@ -3,7 +3,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StyleSheet } from 'react-native';
+import { LogBox, StyleSheet } from 'react-native';
 import '@/i18n';
 import { queryClient } from '@/api/queryClient';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
@@ -16,6 +16,14 @@ export default function App() {
   const setNetworkState = useDeviceStore(state => state.setNetworkState);
 
   useEffect(() => {
+    LogBox?.ignoreLogs?.([
+      '[xmpp:StropheErrorHandler]',
+      'get STUN/TURN credentials (extdisco',
+      'Failed to load sound',
+      'BridgeChannel has not been initialized',
+      'InteractionManager has been deprecated',
+      'Sending `onAnimatedValueUpdate` with no listeners registered',
+    ]);
     notificationManager.ensureChannels().catch(() => {});
 
     const unsubscribe = NetInfo.addEventListener(state => {

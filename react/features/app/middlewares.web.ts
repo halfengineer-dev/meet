@@ -19,6 +19,7 @@ import '../pip/middleware';
 import '../power-monitor/middleware';
 import '../prejoin/middleware';
 import '../remote-control/middleware';
+import '../screen-annotation/middleware';
 import '../screen-share/middleware';
 import '../shared-video/middleware';
 import '../shared-pdf/middleware';

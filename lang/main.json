@@ -1390,6 +1390,55 @@
         "badRequest": "The recording settings of this meeting are not supported.",
         "transcriptionAlreadyOn": "Transcription is already on"
     },
+    "screenAnnotation": {
+        "canvasLabel": "Shared screen annotation canvas",
+        "clearAll": "Clear all annotations",
+        "clearOwn": "Clear my drawings",
+        "clearTitle": "Clear Annotations",
+        "colorTitle": "Color",
+        "customColor": "Custom color",
+        "dragToolbar": "Drag annotation toolbar",
+        "noOtherParticipants": "No other participants in meeting",
+        "permissions": {
+            "allParticipants": "Everyone can annotate",
+            "disabled": "Disable annotations",
+            "presenterOnly": "Presenter & moderators only",
+            "selected": "Selected participants"
+        },
+        "permissionsTitle": "Annotation Access",
+        "shapesTitle": "Arrows & Shapes",
+        "shortcutHint": "Esc: exit tool • Ctrl/Cmd+Z: undo",
+        "status": {
+            "allAllowed": "Everyone in this meeting can annotate.",
+            "controlled": "Annotations are controlled by the presenter and moderators."
+        },
+        "strokeWidthTitle": "Stroke Thickness",
+        "textInputLabel": "Annotation text",
+        "textPlaceholder": "Type annotation...",
+        "textSizeTitle": "Text Size",
+        "toolbarLabel": "Screen annotation tools",
+        "tools": {
+            "arrow": "Arrow",
+            "clearAll": "Clear annotations",
+            "close": "Close annotation",
+            "colorAndSize": "Color & thickness",
+            "ellipse": "Ellipse",
+            "eraser": "Eraser",
+            "highlighter": "Highlighter",
+            "laser": "Spotlight / Laser pointer",
+            "line": "Line",
+            "more": "More & permissions",
+            "pen": "Pen",
+            "pointer": "Pointer",
+            "rect": "Rectangle",
+            "redo": "Redo",
+            "redoShortcut": "Redo (Ctrl/Cmd+Shift+Z)",
+            "shapes": "Arrow & Shapes",
+            "text": "Text",
+            "undo": "Undo",
+            "undoShortcut": "Undo (Ctrl/Cmd+Z)"
+        }
+    },
     "screenshareDisplayName": "{{name}}'s screen",
     "sectionList": {
         "pullToRefresh": "Pull to refresh"
@@ -1548,6 +1597,7 @@
         "Settings": "Settings",
         "accessibilityLabel": {
             "Settings": "Open settings",
+            "annotate": "Open screen annotation tools",
             "audioRoute": "Select the sound device",
             "audioTranslation": "Translate audio",
             "boo": "Boo",
@@ -1633,6 +1683,7 @@
             "showWhiteboard": "Show whiteboard",
             "silence": "Silence",
             "speakerStats": "Toggle participants statistics",
+            "stopAnnotating": "Close screen annotation tools",
             "stopScreenSharing": "Stop sharing your screen",
             "stopSharedVideo": "Stop video",
             "surprised": "Surprised",
@@ -1661,6 +1712,7 @@
                 "label": "Stereo"
             }
         },
+        "annotate": "Annotate",
         "audioRoute": "Select the sound device",
         "audioSettings": "Audio settings",
         "audioTranslation": "Translate audio",
@@ -1761,6 +1813,7 @@
         "startScreenSharing": "Start screen sharing",
         "startSubtitles": "Subtitles • {{language}}",
         "stopAudioSharing": "Stop audio sharing",
+        "stopAnnotating": "Stop annotating",
         "stopScreenSharing": "Stop screen sharing",
         "stopSharedVideo": "Stop video",
         "stopSubtitles": "Stop subtitles",

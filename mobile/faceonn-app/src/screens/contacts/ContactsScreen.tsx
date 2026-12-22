@@ -14,6 +14,10 @@ import { ClayButton } from '@/components/ui/ClayButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
+import {
+  FLOATING_TAB_CLEARANCE,
+  useOptionalTabBarScroll,
+} from '@/components/navigation/TabBarScrollContext';
 import { useTheme } from '@/theme/useTheme';
 import { useAppTranslation } from '@/i18n/useAppTranslation';
 
@@ -23,6 +27,7 @@ export function ContactsScreen() {
   const theme = useTheme();
   const { t } = useAppTranslation();
   const navigation = useNavigation<Nav>();
+  const tabScroll = useOptionalTabBarScroll();
   const [query, setQuery] = useState('');
 
   const { data: users = [], isLoading, refetch } = useQuery({
@@ -66,6 +71,8 @@ export function ContactsScreen() {
         keyExtractor={u => u.id}
         refreshing={isLoading}
         onRefresh={refetch}
+        scrollEventThrottle={16}
+        onScroll={tabScroll?.handleScroll}
         contentContainerStyle={styles.list}
         ListEmptyComponent={
           <EmptyState
@@ -121,7 +128,7 @@ const styles = StyleSheet.create({
   list: {
     paddingVertical: 8,
     gap: 10,
-    paddingBottom: 30,
+    paddingBottom: FLOATING_TAB_CLEARANCE,
   },
   card: {
     paddingVertical: 12,

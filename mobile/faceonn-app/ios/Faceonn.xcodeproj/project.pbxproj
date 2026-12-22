@@ -7,23 +7,65 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		01497A81A0F239B3655A0107 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0572BA6C7DC4EB503B5F74B1 /* ReplayKit.framework */; };
 		0C80B921A6F3F58F76C31292 /* libPods-Faceonn.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-Faceonn.a */; };
+		12E77B29205684798335165B /* SampleUploader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA7089F18BF65DD093DE1FF /* SampleUploader.swift */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		2B1C9F8785F65D15316D84E3 /* SampleHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08625A0D34015DAA3608130C /* SampleHandler.swift */; };
+		2C36AE86108B5DA7AB0C1D48 /* SocketConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E08E9B19DD4566740B98912 /* SocketConnection.swift */; };
+		458F54EC15AC4A639775D159 /* FaceonnBroadcastExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CF7BDFAC70DE81A91BB9B512 /* FaceonnBroadcastExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		998F8BF3B44725996D0364F8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
+		B348B7AE168E14C0A5A91A26 /* DarwinNotificationCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F9C9B01A0B0771EF47D9208 /* DarwinNotificationCenter.swift */; };
+		DC9661EB0A2E53BE6A0CB753 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DF86D1303E0899BB6012288F /* Foundation.framework */; };
+		E87FD146E3FEF3A4958F838D /* Atomic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3300A5AB339F74C996722379 /* Atomic.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		0F0D601D1D748ED6AE0CD70A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 79200E4CDE3908D056A8F98C;
+			remoteInfo = FaceonnBroadcastExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		55BADE1CE4FCB4BC2D0D24F2 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				458F54EC15AC4A639775D159 /* FaceonnBroadcastExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		0572BA6C7DC4EB503B5F74B1 /* ReplayKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ReplayKit.framework; path = System/Library/Frameworks/ReplayKit.framework; sourceTree = SDKROOT; };
+		08625A0D34015DAA3608130C /* SampleHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* Faceonn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Faceonn.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Faceonn/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = Faceonn/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = Faceonn/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		2F9C9B01A0B0771EF47D9208 /* DarwinNotificationCenter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DarwinNotificationCenter.swift; sourceTree = "<group>"; };
+		3300A5AB339F74C996722379 /* Atomic.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Atomic.swift; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-Faceonn.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Faceonn.debug.xcconfig"; path = "Target Support Files/Pods-Faceonn/Pods-Faceonn.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-Faceonn.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Faceonn.release.xcconfig"; path = "Target Support Files/Pods-Faceonn/Pods-Faceonn.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-Faceonn.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Faceonn.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		6CA7089F18BF65DD093DE1FF /* SampleUploader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SampleUploader.swift; sourceTree = "<group>"; };
+		6E08E9B19DD4566740B98912 /* SocketConnection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SocketConnection.swift; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Faceonn/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = Faceonn/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		826A998DF87395D32065030F /* extension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = extension.entitlements; sourceTree = "<group>"; };
+		ACC126477CC1729328F973EF /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CF7BDFAC70DE81A91BB9B512 /* FaceonnBroadcastExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FaceonnBroadcastExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF86D1303E0899BB6012288F /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -33,6 +75,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				0C80B921A6F3F58F76C31292 /* libPods-Faceonn.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E4988ECB563380F5B1C31A86 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DC9661EB0A2E53BE6A0CB753 /* Foundation.framework in Frameworks */,
+				01497A81A0F239B3655A0107 /* ReplayKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -56,6 +107,8 @@
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
 				5DCACB8F33CDC322A6C60F78 /* libPods-Faceonn.a */,
+				9B4FA242982C1DB795948C60 /* iOS */,
+				0572BA6C7DC4EB503B5F74B1 /* ReplayKit.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -75,6 +128,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
+				EAB77C9BCE3008123D21F66C /* FaceonnBroadcastExtension */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -85,8 +139,17 @@
 			isa = PBXGroup;
 			children = (
 				13B07F961A680F5B00A75B9A /* Faceonn.app */,
+				CF7BDFAC70DE81A91BB9B512 /* FaceonnBroadcastExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		9B4FA242982C1DB795948C60 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				DF86D1303E0899BB6012288F /* Foundation.framework */,
+			);
+			name = iOS;
 			sourceTree = "<group>";
 		};
 		BBD78D7AC51CEA395F1C20DB /* Pods */ = {
@@ -96,6 +159,21 @@
 				5709B34CF0A7D63546082F79 /* Pods-Faceonn.release.xcconfig */,
 			);
 			path = Pods;
+			sourceTree = "<group>";
+		};
+		EAB77C9BCE3008123D21F66C /* FaceonnBroadcastExtension */ = {
+			isa = PBXGroup;
+			children = (
+				3300A5AB339F74C996722379 /* Atomic.swift */,
+				2F9C9B01A0B0771EF47D9208 /* DarwinNotificationCenter.swift */,
+				08625A0D34015DAA3608130C /* SampleHandler.swift */,
+				6CA7089F18BF65DD093DE1FF /* SampleUploader.swift */,
+				6E08E9B19DD4566740B98912 /* SocketConnection.swift */,
+				ACC126477CC1729328F973EF /* Info.plist */,
+				826A998DF87395D32065030F /* extension.entitlements */,
+			);
+			name = FaceonnBroadcastExtension;
+			path = FaceonnBroadcastExtension;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -112,15 +190,34 @@
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */,
 				E235C05ADACE081382539298 /* [CP] Copy Pods Resources */,
+				55BADE1CE4FCB4BC2D0D24F2 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				2008237DAAE09C9204C005C9 /* PBXTargetDependency */,
 			);
 			name = Faceonn;
 			productName = Faceonn;
 			productReference = 13B07F961A680F5B00A75B9A /* Faceonn.app */;
 			productType = "com.apple.product-type.application";
+		};
+		79200E4CDE3908D056A8F98C /* FaceonnBroadcastExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CBF5052903512241C0006663 /* Build configuration list for PBXNativeTarget "FaceonnBroadcastExtension" */;
+			buildPhases = (
+				FC4B7D6971C3856D1F74C609 /* Sources */,
+				E4988ECB563380F5B1C31A86 /* Frameworks */,
+				EE3B9BB3C5AB10D1A776A834 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FaceonnBroadcastExtension;
+			productName = FaceonnBroadcastExtension;
+			productReference = CF7BDFAC70DE81A91BB9B512 /* FaceonnBroadcastExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -149,6 +246,7 @@
 			projectRoot = "";
 			targets = (
 				13B07F861A680F5B00A75B9A /* Faceonn */,
+				79200E4CDE3908D056A8F98C /* FaceonnBroadcastExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -161,6 +259,13 @@
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				998F8BF3B44725996D0364F8 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EE3B9BB3C5AB10D1A776A834 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -258,7 +363,28 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FC4B7D6971C3856D1F74C609 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E87FD146E3FEF3A4958F838D /* Atomic.swift in Sources */,
+				B348B7AE168E14C0A5A91A26 /* DarwinNotificationCenter.swift in Sources */,
+				2B1C9F8785F65D15316D84E3 /* SampleHandler.swift in Sources */,
+				12E77B29205684798335165B /* SampleUploader.swift in Sources */,
+				2C36AE86108B5DA7AB0C1D48 /* SocketConnection.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2008237DAAE09C9204C005C9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = FaceonnBroadcastExtension;
+			target = 79200E4CDE3908D056A8F98C /* FaceonnBroadcastExtension */;
+			targetProxy = 0F0D601D1D748ED6AE0CD70A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
@@ -267,6 +393,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Faceonn/Faceonn.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = LMJ494RR2Z;
 				ENABLE_BITCODE = NO;
@@ -298,6 +425,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Faceonn/Faceonn.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = LMJ494RR2Z;
 				INFOPLIST_FILE = Faceonn/Info.plist;
@@ -320,6 +448,25 @@
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
+		};
+		27E29AB08CFBF55F00A49E33 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = FaceonnBroadcastExtension/extension.entitlements;
+				DEVELOPMENT_TEAM = LMJ494RR2Z;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FaceonnBroadcastExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.faceonn.meet.broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
 		};
 		83CBBA201A601CBA00E9B192 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -477,6 +624,26 @@
 			};
 			name = Release;
 		};
+		84371CB581822CFE3906721F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = FaceonnBroadcastExtension/extension.entitlements;
+				DEVELOPMENT_TEAM = LMJ494RR2Z;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FaceonnBroadcastExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.faceonn.meet.broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -494,6 +661,15 @@
 			buildConfigurations = (
 				83CBBA201A601CBA00E9B192 /* Debug */,
 				83CBBA211A601CBA00E9B192 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CBF5052903512241C0006663 /* Build configuration list for PBXNativeTarget "FaceonnBroadcastExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				84371CB581822CFE3906721F /* Release */,
+				27E29AB08CFBF55F00A49E33 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

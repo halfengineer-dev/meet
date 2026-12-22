@@ -73,6 +73,10 @@ jest.mock('react-native-permissions', () => ({
 
 jest.mock('react-native-webrtc', () => ({
   RTCView: 'RTCView',
+  RTCPIPView: 'RTCView',
+  startIOSPIP: jest.fn(),
+  stopIOSPIP: jest.fn(),
+  ScreenCapturePickerView: 'ScreenCapturePickerView',
   mediaDevices: { getUserMedia: jest.fn(async () => ({ toURL: () => '', getTracks: () => [] })) },
 }));
 

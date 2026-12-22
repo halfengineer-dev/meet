@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { authService } from '@/api/authService';
 import { performSingleFlightRefresh } from '@/api/client';
 import { secureStorage } from '@/storage/secureStorage';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -100,5 +101,73 @@ describe('Auth Store & Single-Flight Token Refresh', () => {
     expect(useAuthStore.getState().status).toBe('unauthenticated');
     expect(useAuthStore.getState().user).toBeNull();
     expect(await secureStorage.loadTokens()).toBeNull();
+  });
+
+  it('persists and restores session across restarts even when server omits refreshToken', async () => {
+    const sampleUser = {
+      id: 'u-persist',
+      name: 'Demo User',
+      email: 'demo@faceonn.com',
+      avatarUrl: null,
+      emailVerified: true,
+      role: 'user' as const,
+      status: 'active',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      lastLoginAt: null,
+    };
+
+    await useAuthStore.getState().setSession({
+      accessToken: 'acc-only-token',
+      user: sampleUser,
+    });
+
+    // Simulate fresh cold start in-memory state
+    useAuthStore.setState({
+      status: 'initializing',
+      user: null,
+      accessToken: null,
+      sessionError: null,
+    });
+
+    jest.spyOn(authService, 'getMe').mockResolvedValueOnce(sampleUser);
+    await useAuthStore.getState().restoreSession();
+
+    expect(useAuthStore.getState().status).toBe('authenticated');
+    expect(useAuthStore.getState().user?.email).toBe('demo@faceonn.com');
+    expect(useAuthStore.getState().accessToken).toBe('acc-only-token');
+  });
+
+  it('keeps cached session authenticated offline when refresh encounters a network error', async () => {
+    const sampleUser = {
+      id: 'u-offline',
+      name: 'Offline User',
+      email: 'offline@faceonn.com',
+      avatarUrl: null,
+      emailVerified: true,
+      role: 'user' as const,
+      status: 'active',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      lastLoginAt: null,
+    };
+
+    await useAuthStore.getState().setSession({
+      accessToken: 'cached-acc',
+      refreshToken: 'cached-ref',
+      user: sampleUser,
+    });
+
+    useAuthStore.setState({
+      status: 'initializing',
+      user: null,
+      accessToken: null,
+      sessionError: null,
+    });
+
+    (axios.post as jest.Mock).mockRejectedValueOnce(new Error('Network Error'));
+    await useAuthStore.getState().restoreSession();
+
+    expect(useAuthStore.getState().status).toBe('authenticated');
+    expect(useAuthStore.getState().user?.email).toBe('offline@faceonn.com');
+    expect(useAuthStore.getState().accessToken).toBe('cached-acc');
   });
 });

@@ -88,7 +88,7 @@ export function shouldShowPiPAvatar(videoTrack: ITrack | undefined): boolean {
 /**
  * Determines whether browser Picture-in-Picture is turned on. A value set by the config, from config.js, URL
  * parameters or the iframe API, is final. When the config leaves it unset, the choice the user saved in the settings
- * applies, and without one browser PiP stays off. Electron has its own always-on PiP flow and ignores this flag.
+ * applies (defaulting to true so automatic/browser PiP is available unless explicitly disabled).
  *
  * @param {IReduxState} state - Redux state.
  * @returns {boolean} Whether browser Picture-in-Picture is turned on.
@@ -96,7 +96,7 @@ export function shouldShowPiPAvatar(videoTrack: ITrack | undefined): boolean {
 export function isBrowserPiPTurnedOn(state: IReduxState): boolean {
     const pipConfig = state['features/base/config'].pip;
 
-    return pipConfig?.enableBrowserPiP ?? getUserSelectedConfigValue(state, BROWSER_PIP_OPTION_ID) ?? false;
+    return pipConfig?.enableBrowserPiP ?? getUserSelectedConfigValue(state, BROWSER_PIP_OPTION_ID) ?? true;
 }
 
 /**

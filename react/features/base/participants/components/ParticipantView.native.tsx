@@ -86,6 +86,16 @@ interface IProps {
     participantId: string;
 
     /**
+     * Whether PiP is enabled on the stage view.
+     */
+    enablePip?: boolean;
+
+    /**
+     * User preference for automatic PiP.
+     */
+    _autoPipEnabled?: boolean;
+
+    /**
      * The style, if any, to apply to {@link ParticipantView} in addition to its
      * default style.
      */
@@ -203,7 +213,9 @@ class ParticipantView extends Component<IProps> {
                 { renderSharedVideo && <SharedVideo /> }
 
                 { renderVideo
-                    && <VideoTrack
+                    && <VideoTrack // @ts-ignore
+                        autoPipEnabled = { this.props._autoPipEnabled } // @ts-ignore
+                        enablePip = { this.props.enablePip }
                         onPress = { onPress }
                         videoTrack = { videoTrack }
                         waitForVideoStarted = { false }
@@ -240,6 +252,7 @@ function _mapStateToProps(state: IReduxState, ownProps: any) {
     const videoTrack = getVideoTrackByParticipant(state, participant);
 
     return {
+        _autoPipEnabled: state['features/base/config']?.faceonnTheme?.autoPipEnabled !== false,
         _isConnectionInactive: isTrackStreamingStatusInactive(videoTrack),
         _isSharedVideoParticipant: isSharedVideoParticipant(participant),
         _participantName: getParticipantDisplayName(state, participantId),

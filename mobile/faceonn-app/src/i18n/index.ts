@@ -8,22 +8,23 @@ import { preferencesStorage } from '@/storage/preferencesStorage';
 
 const savedLang = preferencesStorage.getString(preferencesStorage.keys.LANGUAGE) || 'en';
 
-if (!i18n.isInitialized) {
-  i18n.use(initReactI18next).init({
-    compatibilityJSON: 'v3',
-    lng: savedLang,
-    fallbackLng: 'en',
-    resources: {
-      en: { translation: en },
-      hi: { translation: hi },
-      es: { translation: es },
-      ar: { translation: ar },
-    },
-    interpolation: {
-      escapeValue: false,
-    },
-  });
-}
+const faceonnI18n = i18n.createInstance();
+
+faceonnI18n.use(initReactI18next).init({
+  compatibilityJSON: 'v3',
+  lng: savedLang,
+  fallbackLng: 'en',
+  defaultNS: 'translation',
+  resources: {
+    en: { translation: en },
+    hi: { translation: hi },
+    es: { translation: es },
+    ar: { translation: ar },
+  },
+  interpolation: {
+    escapeValue: false,
+  },
+});
 
 export const SUPPORTED_APP_LANGUAGES = [
   { code: 'en', label: 'English', nativeLabel: 'English', rtl: false },
@@ -32,4 +33,4 @@ export const SUPPORTED_APP_LANGUAGES = [
   { code: 'ar', label: 'Arabic', nativeLabel: 'العربية', rtl: true },
 ] as const;
 
-export default i18n;
+export default faceonnI18n;

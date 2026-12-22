@@ -805,6 +805,26 @@ export interface IConfig {
         initialTimeout?: number;
         timeout?: number;
     };
+    faceonnTheme?: {
+        mode?: 'light' | 'dark';
+        isAmoled?: boolean;
+        primary?: string;
+        background?: string;
+        surface?: string;
+        barBg?: string;
+        pillBg?: string;
+        border?: string;
+        textPrimary?: string;
+        textSecondary?: string;
+        danger?: string;
+        actionSoft?: string;
+        roomId?: string;
+        meetingTitle?: string;
+        passcode?: string;
+        hostName?: string;
+        meetingUrl?: string;
+        autoPipEnabled?: boolean;
+    };
     /**
      * @deprecated Use `transcription.useAppLanguage` instead.
      */

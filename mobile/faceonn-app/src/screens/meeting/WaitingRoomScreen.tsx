@@ -4,7 +4,7 @@ import { StackScreenProps } from '@react-navigation/stack';
 import { Clock, Lock, PlayCircle, ShieldAlert, User as UserIcon } from 'lucide-react-native';
 import dayjs from 'dayjs';
 import { RootStackParamList } from '@/navigation/types';
-import { meetingService } from '@/api/meetingService';
+import { meetingService, normalizePublicMeetingInfo } from '@/api/meetingService';
 import { normalizeAxiosError } from '@/api/client';
 import { PublicMeetingInfo } from '@/api/types';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -82,7 +82,8 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
   const loadInfo = useCallback(async () => {
     try {
       setError(null);
-      const data = await meetingService.getPublicInfo(roomId);
+      const rawData = await meetingService.getPublicInfo(roomId);
+      const data = normalizePublicMeetingInfo(rawData);
       setInfo(data);
       setCountdown(data.countdownSeconds ?? null);
 
@@ -142,11 +143,14 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
   }, [countdown]);
 
   const handleHostStart = async () => {
-    if (!info?.meetingId) return;
+    const targetMeetingId = info?.meetingId ?? info?.id;
+    if (!targetMeetingId) return;
     setJoining(true);
     setError(null);
     try {
-      const result = await meetingService.startMeeting(info.meetingId, occurrenceId);
+      const targetOccurrenceId =
+        occurrenceId ?? info?.activeOccurrence?.id ?? info?.nextOccurrence?.id;
+      const result = await meetingService.startMeeting(targetMeetingId, targetOccurrenceId);
       setActiveJoinResult(result, { isGuest: false });
       navigation.replace('Prejoin', { roomId: result.meeting.roomId, occurrenceId: result.occurrence.id });
     } catch (err) {

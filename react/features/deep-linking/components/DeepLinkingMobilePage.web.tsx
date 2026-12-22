@@ -177,18 +177,47 @@ const DeepLinkingMobilePage: React.FC<WithTranslation> = ({ t }) => {
                 )}
 
                 <div className = { styles.launchingMeetingLabel }>{ t(`${_TNS}.launchMeetingLabel`) }</div>
-                <div className = { styles.roomNameLabel } style={{ color: 'white', marginBottom: '32px' }}>{room}</div>
+                <div className = { styles.roomNameLabel } style={{ color: 'white', marginBottom: '24px' }}>{room}</div>
+
+                {showOpenAppButton && deepLinkingUrl && (
+                    <a
+                        className = { styles.joinMeetWrapper }
+                        href = { deepLinkingUrl }
+                        onClick = { onOpenApp }
+                        { ...onOpenLinkProperties }>
+                        <Button
+                            fullWidth = { true }
+                            label = 'Open in Faceonn App' />
+                    </a>
+                )}
 
                 {isSupportedMobileBrowser() ? (
                     <div className = { styles.joinMeetWrapper } onClick = { onLaunchWeb } style={{ cursor: 'pointer' }}>
                         <Button
                             fullWidth = { true }
-                            label = 'Join meeting' />
+                            label = 'Join in browser'
+                            type = 'secondary' />
                     </div>
                 ) : (
                     <div className = { styles.labelDescription }>
                         {t(`${_TNS}.unsupportedBrowser`)}
                     </div>
+                )}
+
+                <div
+                    className = { styles.labelDescription }
+                    style = {{ fontSize: '12px', opacity: 0.75, marginTop: '12px' }}>
+                    Full-device screen sharing requires the native Faceonn mobile app due to mobile browser restrictions.
+                </div>
+
+                {generateDownloadURL() && (
+                    <a
+                        className = { styles.linkWrapper }
+                        href = { generateDownloadURL() }
+                        onClick = { onDownloadApp }
+                        { ...onOpenLinkProperties }>
+                        <span className = { styles.linkLabel }>Download Faceonn App</span>
+                    </a>
                 )}
                 <div className = { styles.separator } />
                 <DialInSummary

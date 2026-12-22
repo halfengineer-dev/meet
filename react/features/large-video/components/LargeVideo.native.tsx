@@ -138,6 +138,7 @@ class LargeVideo extends PureComponent<IProps, IState> {
             <ParticipantView
                 avatarSize = { avatarSize }
                 disableVideo = { _disableVideo }
+                enablePip = { true }
                 onPress = { onClick }
                 participantId = { _participantId }
                 testHintId = 'org.jitsi.meet.LargeVideo'

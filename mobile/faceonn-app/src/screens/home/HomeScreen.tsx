@@ -37,6 +37,10 @@ import { Badge } from '@/components/ui/Badge';
 import { ClayButton } from '@/components/ui/ClayButton';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ME_AVATAR, meetingMorph, Morph, ZoomLink } from '@/components/morph';
+import {
+  FLOATING_TAB_CLEARANCE,
+  useOptionalTabBarScroll,
+} from '@/components/navigation/TabBarScrollContext';
 import { useTheme } from '@/theme/useTheme';
 import { useAppTranslation } from '@/i18n/useAppTranslation';
 import { buildMeetingShareUrl } from '@/utils/deepLink';
@@ -56,7 +60,17 @@ function formatMeetingId(raw: string): string {
 
 function formatTimeRange(meeting: Meeting): string {
   if (!meeting.scheduledAt) {
-    return `${meeting.durationMinutes} min`;
+    const mins = meeting.durationMinutes || 60;
+    if (meeting.startedAt) {
+      return `Started ${dayjs(meeting.startedAt).format('h:mm A')} • ${mins} min`;
+    }
+    if (meeting.status === 'active') {
+      return `Live now • ${mins} min`;
+    }
+    if (meeting.createdAt) {
+      return `${dayjs(meeting.createdAt).format('MMM D, h:mm A')} • ${mins} min`;
+    }
+    return `${mins} min`;
   }
   const start = dayjs(meeting.scheduledAt);
   const end = start.add(meeting.durationMinutes || 45, 'minute');
@@ -72,6 +86,7 @@ export function HomeScreen() {
   const { t } = useAppTranslation();
   const navigation = useNavigation<Nav>();
   const user = useAuthStore(state => state.user);
+  const tabScroll = useOptionalTabBarScroll();
 
   const [copiedPmi, setCopiedPmi] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -133,6 +148,8 @@ export function HomeScreen() {
     <ScreenContainer contentContainerStyle={styles.screenRoot}>
       <ScrollView
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={tabScroll?.handleScroll}
         contentContainerStyle={[
           styles.scrollContent,
           { maxWidth: theme.sizes.maxContentWidth },
@@ -454,9 +471,15 @@ export function HomeScreen() {
                   />
                   <Badge
                     label={
-                      primaryMeeting.meetingType === 'recurring' ? 'RECURRING' : 'SCHEDULED'
+                      primaryMeeting.status === 'active'
+                        ? 'LIVE NOW'
+                        : primaryMeeting.meetingType === 'recurring'
+                          ? 'RECURRING'
+                          : primaryMeeting.meetingType === 'instant'
+                            ? 'INSTANT'
+                            : 'SCHEDULED'
                     }
-                    tone="primary"
+                    tone={primaryMeeting.status === 'active' ? 'success' : 'primary'}
                   />
                   {primaryMeeting.hasPasscode ? (
                     <View
@@ -629,41 +652,41 @@ export function HomeScreen() {
             </View>
           </View>
         ) : null}
-      </ScrollView>
 
-      {/* Personal Meeting Room Bottom Bar */}
-      <View
-        style={[
-          styles.pmiBar,
-          {
-            backgroundColor: theme.colors.footerStripBg,
-            borderTopColor: theme.colors.borderSubtle,
-          },
-        ]}>
-        <Text
-          numberOfLines={1}
-          style={[styles.pmiText, { color: theme.colors.textSecondary }]}>
-          {t('home.personalRoomPrefix')}{' '}
-          <Text style={[styles.pmiIdText, { color: theme.colors.textPrimary }]}>
-            {user?.pmi ? `ID ${formatMeetingId(user.pmi)}` : 'Instant Room'}
-          </Text>
-          <Text style={{ color: theme.colors.textMuted }}> • </Text>
+        {/* Personal Meeting Room Strip */}
+        <View
+          style={[
+            styles.pmiBar,
+            {
+              backgroundColor: theme.colors.footerStripBg,
+              borderColor: theme.colors.border,
+            },
+          ]}>
           <Text
-            onPress={handleCopyPmi}
-            accessibilityRole="button"
-            style={[
-              styles.pmiLink,
-              { color: copiedPmi ? theme.colors.success : theme.colors.primary },
-            ]}>
-            {user?.pmi
-              ? copiedPmi
-                ? t('home.linkCopied')
-                : t('home.copyLink')
-              : t('common.start')}
+            numberOfLines={1}
+            style={[styles.pmiText, { color: theme.colors.textSecondary }]}>
+            {t('home.personalRoomPrefix')}{' '}
+            <Text style={[styles.pmiIdText, { color: theme.colors.textPrimary }]}>
+              {user?.pmi ? `ID ${formatMeetingId(user.pmi)}` : 'Instant Room'}
+            </Text>
+            <Text style={{ color: theme.colors.textMuted }}> • </Text>
+            <Text
+              onPress={handleCopyPmi}
+              accessibilityRole="button"
+              style={[
+                styles.pmiLink,
+                { color: copiedPmi ? theme.colors.success : theme.colors.primary },
+              ]}>
+              {user?.pmi
+                ? copiedPmi
+                  ? t('home.linkCopied')
+                  : t('home.copyLink')
+                : t('common.start')}
+            </Text>
           </Text>
-        </Text>
-        {copiedPmi ? <Check size={14} color={theme.colors.success} /> : null}
-      </View>
+          {copiedPmi ? <Check size={14} color={theme.colors.success} /> : null}
+        </View>
+      </ScrollView>
     </ScreenContainer>
   );
 }
@@ -677,7 +700,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 18,
     paddingTop: 10,
-    paddingBottom: 24,
+    paddingBottom: FLOATING_TAB_CLEARANCE,
   },
   header: {
     flexDirection: 'row',
@@ -892,10 +915,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    maxWidth: '100%',
   },
   compactSub: {
     fontSize: 13,
-    flex: 1,
+    flexShrink: 1,
   },
   compactActionBtn: {
     paddingHorizontal: 6,
@@ -940,9 +964,11 @@ const styles = StyleSheet.create({
   },
   pmiBar: {
     width: '100%',
-    borderTopWidth: 1,
+    marginTop: 22,
+    borderWidth: 1,
+    borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

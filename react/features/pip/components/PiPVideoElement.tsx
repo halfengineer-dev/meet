@@ -10,8 +10,8 @@ import { getDisplayNameColor } from '../../display-name/components/web/styles';
 import { getThumbnailBackgroundColor } from '../../filmstrip/functions.web';
 import { getLargeVideoParticipant } from '../../large-video/functions';
 import { isPrejoinPageVisible } from '../../prejoin/functions.any';
-import { handlePiPLeaveEvent, handlePipEnterEvent, handleWindowBlur, handleWindowFocus } from '../actions';
-import { getPiPVideoTrack, shouldShowPiPAvatar } from '../functions';
+import { exitPiP, handlePiPLeaveEvent, handlePipEnterEvent, handleWindowBlur, handleWindowFocus } from '../actions';
+import { getPiPVideoTrack, isDocumentPiPSupported, shouldShowPiP, shouldShowPiPAvatar } from '../functions';
 import { useCanvasAvatar } from '../hooks';
 import logger from '../logger';
 import type { IWebKitPictureInPictureVideoElement } from '../types';
@@ -74,6 +74,11 @@ const PiPVideoElement: React.FC = () => {
     // visible again. Safari 26.5.2 fires `playing` after such a dismissal, which would immediately
     // reopen PiP, so automatic re-entry is suppressed while this is set.
     const webKitPiPDismissedWhileHiddenRef = useRef(false);
+
+    // Prevents repeated automatic Video PiP attempts if the browser denies entry
+    // (e.g. NotAllowedError when transient activation is required).
+    const autoPipDeniedRef = useRef(false);
+    const pipAllowedByConfig = useSelector(shouldShowPiP);
 
     // Redux selectors.
     const isOnPrejoin = useSelector(isPrejoinPageVisible);
@@ -388,6 +393,53 @@ const PiPVideoElement: React.FC = () => {
             videoElement.removeEventListener('loadedmetadata', checkFocusAndEnterPiP);
         };
     }, [ dispatch ]);
+
+    /**
+     * Effect: Web browsers without Document PiP (and non-WebKit / non-Electron):
+     * Attempt automatic Video PiP when switching tabs (`document.hidden`), cleanly
+     * backing off without retrying if the browser denies non-gesture PiP.
+     */
+    useEffect(() => {
+        const videoElement = videoRef.current;
+
+        if (!videoElement
+                || browser.isWebKitBased()
+                || browser.isElectron()
+                || isDocumentPiPSupported()
+                || !pipAllowedByConfig
+                || !document.pictureInPictureEnabled) {
+            return;
+        }
+
+        const onVisibilityChange = () => {
+            if (document.hidden) {
+                if (autoPipDeniedRef.current
+                        || document.pictureInPictureElement
+                        || videoElement.readyState < 1) {
+                    return;
+                }
+                videoElement.requestPictureInPicture().catch((err: Error) => {
+                    if (err?.name === 'NotAllowedError') {
+                        autoPipDeniedRef.current = true;
+                        logger.info('Browser blocked automatic Video PiP on tab switch; manual PiP toolbar toggle remains available');
+                    } else {
+                        logger.debug('Automatic Video PiP request skipped:', err?.message || err);
+                    }
+                });
+            } else {
+                autoPipDeniedRef.current = false;
+                if (document.pictureInPictureElement === videoElement) {
+                    dispatch(exitPiP());
+                }
+            }
+        };
+
+        document.addEventListener('visibilitychange', onVisibilityChange);
+
+        return () => {
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+        };
+    }, [ dispatch, pipAllowedByConfig ]);
 
     /**
      * Effect: PiP enter/leave event listeners.

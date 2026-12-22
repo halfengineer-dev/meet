@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '@/navigation/types';
 import { usePreferencesStore, VideoQualityPreference } from '@/store/usePreferencesStore';
@@ -20,6 +20,13 @@ export function VideoSettingsScreen({ navigation }: Props) {
   const setMirrorVideo = usePreferencesStore(state => state.setMirrorVideo);
   const videoQuality = usePreferencesStore(state => state.videoQuality);
   const setVideoQuality = usePreferencesStore(state => state.setVideoQuality);
+  const autoPipEnabled = usePreferencesStore(state => state.autoPipEnabled);
+  const setAutoPipEnabled = usePreferencesStore(state => state.setAutoPipEnabled);
+
+  const pipPlatformStatus =
+    Platform.OS === 'android'
+      ? 'Automatic PiP supported when pressing Home on Android 8+.'
+      : 'PiP uses iOS AVPictureInPicture for active remote video and manual PiP fallback when switching apps.';
 
   const qualities: Array<{ key: VideoQualityPreference; label: string; desc: string }> = [
     { key: 'auto', label: 'Adaptive', desc: 'Automatically adjusts to network speed' },
@@ -57,6 +64,22 @@ export function VideoSettingsScreen({ navigation }: Props) {
               </Text>
             </View>
             <Switch value={mirrorVideo} onValueChange={setMirrorVideo} />
+          </View>
+
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <Text style={[theme.typography.title, { color: theme.colors.textPrimary }]}>
+                Automatic Picture-in-Picture
+              </Text>
+              <Text style={[theme.typography.caption, { color: theme.colors.textMuted }]}>
+                {pipPlatformStatus}
+              </Text>
+            </View>
+            <Switch
+              testID="auto-pip-switch"
+              value={autoPipEnabled}
+              onValueChange={setAutoPipEnabled}
+            />
           </View>
         </View>
       </SettingsCard>

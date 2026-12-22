@@ -69,19 +69,19 @@ export const NATIVE_THRESHOLDS = [
         order: [ 'microphone', 'camera', 'desktop', 'chat', 'raisehand', 'tileview', 'overflowmenu', 'hangup' ]
     },
     {
-        width: 500,
-        order: [ 'microphone', 'camera', 'chat', 'raisehand', 'tileview', 'overflowmenu', 'hangup' ]
-    },
-    {
-        width: 440,
-        order: [ 'microphone', 'camera', 'chat', 'raisehand', 'overflowmenu', 'hangup' ]
+        width: 480,
+        order: [ 'microphone', 'camera', 'desktop', 'chat', 'raisehand', 'overflowmenu', 'hangup' ]
     },
     {
         width: 380,
+        order: [ 'microphone', 'camera', 'desktop', 'chat', 'overflowmenu', 'hangup' ]
+    },
+    {
+        width: 340,
         order: [ 'microphone', 'camera', 'chat', 'overflowmenu', 'hangup' ]
     },
     {
-        width: 320,
+        width: 280,
         order: [ 'microphone', 'camera', 'overflowmenu', 'hangup' ]
     }
 ];
@@ -94,6 +94,7 @@ export const MAIN_TOOLBAR_BUTTONS_PRIORITY = [
     'microphone',
     'camera',
     'desktop',
+    'annotate',
     'chat',
     'raisehand',
     'reactions',
@@ -146,6 +147,7 @@ export const SPINNER_COLOR = '#929292';
  * @type Array<string>
  */
 export const TOOLBAR_BUTTONS: ToolbarButton[] = [
+    'annotate',
     'audiotranslation',
     'camera',
     'chat',

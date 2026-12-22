@@ -19,6 +19,7 @@
     "exclude": [
         "node_modules",
         "react/features/share-room",
+        "**/__tests__/**",
         "**/mobile/*",
         "**/native/*",
         "**/*.native.ts",

@@ -17,6 +17,7 @@ import {
   ZoomScreenWrapper,
   meetingMorph,
   pageMorph,
+  useMorphZoom,
 } from '../src/components/morph';
 
 describe('morph-zoom-ios configuration & primitives', () => {
@@ -99,6 +100,87 @@ describe('morph-zoom-ios configuration & primitives', () => {
       const header = tree!.root.findByProps({ accessibilityRole: 'header' });
       expect(header.props.children).toBe('App Settings');
     } finally {
+      if (tree) {
+        await ReactTestRenderer.act(async () => {
+          tree!.unmount();
+        });
+      }
+    }
+  });
+
+  it('clears parkedIds and active flights after closeWithMorph finishes', async () => {
+    jest.useFakeTimers();
+    let ctxSnapshot: ReturnType<typeof useMorphZoom> | null = null;
+    let triggerClose: (() => Promise<void> | void) | null = null;
+    const onClose = jest.fn();
+
+    function Harness({ showModal }: { showModal: boolean }) {
+      const ctx = useMorphZoom();
+      ctxSnapshot = ctx;
+      return (
+        <View>
+          <ZoomLink morphIds={[ME_AVATAR]} onPress={() => {}}>
+            <Morph id={ME_AVATAR} role="source">
+              <View style={{ width: 34, height: 34 }}>
+                <Text>DU</Text>
+              </View>
+            </Morph>
+          </ZoomLink>
+          {showModal ? (
+            <ZoomScreenWrapper morphIds={[ME_AVATAR]} onClose={onClose}>
+              {({ closeWithMorph }) => {
+                triggerClose = closeWithMorph;
+                return (
+                  <Morph id={ME_AVATAR} role="target">
+                    <View style={{ width: 60, height: 60 }}>
+                      <Text>DU</Text>
+                    </View>
+                  </Morph>
+                );
+              }}
+            </ZoomScreenWrapper>
+          ) : null}
+        </View>
+      );
+    }
+
+    let tree: ReactTestRenderer.ReactTestRenderer | undefined;
+    try {
+      await ReactTestRenderer.act(async () => {
+        tree = ReactTestRenderer.create(
+          <MorphZoomProvider>
+            <Harness showModal />
+          </MorphZoomProvider>,
+        );
+      });
+
+      const views = tree!.root.findAllByType(View);
+      views.forEach(v => {
+        if (v.instance) {
+          v.instance.measureInWindow = (
+            cb: (x: number, y: number, w: number, h: number) => void,
+          ) => cb(20, 40, 44, 44);
+        }
+      });
+
+      await ReactTestRenderer.act(async () => {
+        ctxSnapshot!.beginZoomOpen({ x: 300, y: 50, width: 34, height: 34 }, 'profile', [
+          ME_AVATAR,
+        ]);
+      });
+      expect(ctxSnapshot!.parkedIds.has(ME_AVATAR)).toBe(true);
+
+      await ReactTestRenderer.act(async () => {
+        const closePromise = triggerClose?.();
+        await jest.advanceTimersByTimeAsync(600);
+        await closePromise;
+      });
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(ctxSnapshot!.parkedIds.size).toBe(0);
+      expect(ctxSnapshot!.flyingIds.size).toBe(0);
+    } finally {
+      jest.useRealTimers();
       if (tree) {
         await ReactTestRenderer.act(async () => {
           tree!.unmount();

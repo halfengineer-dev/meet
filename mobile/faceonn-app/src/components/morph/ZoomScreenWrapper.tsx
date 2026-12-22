@@ -75,21 +75,27 @@ export function ZoomScreenWrapper({
       }).start();
     });
 
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      if (!closingRef.current) {
+        ctx.forceClearMorph();
+      }
+    };
     // Run once on mount for the opened screen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const closeWithMorph = useCallback(() => {
+  const closeWithMorph = useCallback(async () => {
     if (closingRef.current) return;
     closingRef.current = true;
 
     if (!ctx || ctx.reducedMotion) {
+      ctx?.forceClearMorph();
       onClose();
       return;
     }
 
-    ctx.beginZoomClose(morphIds, 0);
+    await ctx.beginZoomClose(morphIds, 0);
     ctx.finishZoomClose();
 
     Animated.timing(dragProgress, {

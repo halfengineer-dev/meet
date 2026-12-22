@@ -15,6 +15,10 @@ import { ClayInput } from '@/components/ui/ClayInput';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
+import {
+  FLOATING_TAB_CLEARANCE,
+  useOptionalTabBarScroll,
+} from '@/components/navigation/TabBarScrollContext';
 import { meetingMorph, Morph, ZoomLink } from '@/components/morph';
 import { useTheme } from '@/theme/useTheme';
 import { useAppTranslation } from '@/i18n/useAppTranslation';
@@ -28,6 +32,7 @@ export function MeetingsScreen() {
   const theme = useTheme();
   const { t } = useAppTranslation();
   const navigation = useNavigation<Nav>();
+  const tabScroll = useOptionalTabBarScroll();
   const [activeTab, setActiveTab] = useState<TabKey>('upcoming');
   const [search, setSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -211,6 +216,8 @@ export function MeetingsScreen() {
           keyExtractor={item => item.id}
           renderItem={renderMeeting}
           contentContainerStyle={styles.listPad}
+          scrollEventThrottle={16}
+          onScroll={tabScroll?.handleScroll}
           onEndReached={() => {
             if (visibleCount < filtered.length) {
               setVisibleCount(c => c + PAGE_SIZE);
@@ -269,7 +276,7 @@ const styles = StyleSheet.create({
   },
   listPad: {
     paddingVertical: 8,
-    paddingBottom: 32,
+    paddingBottom: FLOATING_TAB_CLEARANCE,
     gap: 12,
   },
   card: {

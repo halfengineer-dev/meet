@@ -36,6 +36,9 @@ interface IEventListeners {
     onParticipantLeft?: ({ id }: { id: string }) => void;
     onReadyToClose?: Function;
     onScreenShareToggled?: ({ sharing }: { sharing: boolean }) => void;
+    onScreenShareStateChanged?: ({ state, error }: { state: string; error?: string | null }) => void;
+    onPipStateChanged?: ({ state, error }: { state: string; error?: string | null }) => void;
+    onToolboxVisibilityChanged?: ({ visible }: { visible: boolean }) => void;
 }
 
 interface IUserInfo {
@@ -146,7 +149,10 @@ export const JitsiMeeting = forwardRef<JitsiRefProps, IAppProps>((props, ref) =>
                     onParticipantJoined: eventListeners?.onParticipantJoined,
                     onParticipantLeft: eventListeners?.onParticipantLeft,
                     onReadyToClose: eventListeners?.onReadyToClose,
-                    onScreenShareToggled: eventListeners?.onScreenShareToggled
+                    onScreenShareToggled: eventListeners?.onScreenShareToggled,
+                    onScreenShareStateChanged: eventListeners?.onScreenShareStateChanged,
+                    onPipStateChanged: eventListeners?.onPipStateChanged,
+                    onToolboxVisibilityChanged: eventListeners?.onToolboxVisibilityChanged
                 },
                 'url': urlProps,
                 'userInfo': userInfo

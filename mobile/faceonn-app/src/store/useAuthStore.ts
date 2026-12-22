@@ -25,12 +25,15 @@ export const useAuthStore = create<AuthState>((set, get) => {
   registerAuthBridge({
     getAccessToken: () => get().accessToken,
     onTokensRefreshed: payload => {
-      set({
+      if (payload.user) {
+        secureStorage.saveUser(payload.user);
+      }
+      set(state => ({
         status: 'authenticated',
-        user: payload.user,
+        user: payload.user ?? state.user,
         accessToken: payload.accessToken,
         sessionError: null,
-      });
+      }));
     },
     onSessionInvalidated: reason => {
       logger.warn('AuthStore', 'Session invalidated', { reason });
@@ -52,28 +55,69 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     restoreSession: async () => {
       set({ status: 'initializing', sessionError: null });
+      const cachedUser = secureStorage.loadUser();
       try {
         const stored = await secureStorage.loadTokens();
-        if (!stored?.refreshToken) {
+        if (!stored || (!stored.refreshToken && !stored.accessToken)) {
           set({ status: 'unauthenticated', user: null, accessToken: null });
           return;
         }
 
-        // Always rotate via single-flight refresh to validate session & obtain fresh user + access token
+        // Case 1: Only accessToken persisted (e.g. legacy/mobile response without refreshToken)
+        if (!stored.refreshToken) {
+          set({ accessToken: stored.accessToken, user: cachedUser });
+          try {
+            const me = await authService.getMe();
+            secureStorage.saveUser(me);
+            set({ status: 'authenticated', user: me, accessToken: stored.accessToken });
+            return;
+          } catch (err) {
+            const apiErr = err as { status?: number };
+            if (apiErr?.status === 401 || apiErr?.status === 403) {
+              await secureStorage.clearTokens();
+              set({ status: 'unauthenticated', user: null, accessToken: null });
+              return;
+            }
+            if (cachedUser) {
+              set({ status: 'authenticated', user: cachedUser, accessToken: stored.accessToken });
+              return;
+            }
+            set({ status: 'unauthenticated', user: null, accessToken: null });
+            return;
+          }
+        }
+
+        // Case 2: Rotate via single-flight refresh to validate session & obtain fresh access token
         const newAccessToken = await performSingleFlightRefresh();
         if (!newAccessToken) {
-          // If offline and we had an access token, fall back gracefully to unauthenticated or retry on dashboard
-          const current = get();
-          if (current.status === 'initializing') {
-            set({ status: 'unauthenticated', user: null, accessToken: null });
+          // If 401/403 invalidated & wiped storage, remain unauthenticated; if offline/timeout,
+          // keep cached authenticated session so users stay logged in across restarts.
+          const remaining = await secureStorage.loadTokens();
+          if (remaining?.accessToken && cachedUser) {
+            set({
+              status: 'authenticated',
+              user: cachedUser,
+              accessToken: remaining.accessToken,
+              sessionError: null,
+            });
+            return;
           }
+          set({ status: 'unauthenticated', user: null, accessToken: null });
           return;
         }
 
-        // Fetch fresh user if refresh bridge didn't already populate it
         if (!get().user) {
-          const user = await authService.getMe();
-          set({ status: 'authenticated', user, accessToken: newAccessToken });
+          try {
+            const user = await authService.getMe();
+            secureStorage.saveUser(user);
+            set({ status: 'authenticated', user, accessToken: newAccessToken });
+          } catch (meErr) {
+            if (cachedUser) {
+              set({ status: 'authenticated', user: cachedUser, accessToken: newAccessToken });
+            } else {
+              throw meErr;
+            }
+          }
         }
       } catch (err) {
         logger.warn('AuthStore', 'Session restoration failed', {
@@ -84,12 +128,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     setSession: async payload => {
-      if (payload.refreshToken) {
-        await secureStorage.saveTokens({
-          accessToken: payload.accessToken,
-          refreshToken: payload.refreshToken,
-        });
-      }
+      secureStorage.saveUser(payload.user);
+      await secureStorage.saveTokens({
+        accessToken: payload.accessToken,
+        refreshToken: payload.refreshToken || '',
+      });
       set({
         status: 'authenticated',
         user: payload.user,
@@ -99,6 +142,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     updateUser: user => {
+      secureStorage.saveUser(user);
       set({ user });
     },
 

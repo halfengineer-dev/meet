@@ -125,6 +125,13 @@ export interface IConferenceMetadata {
      * one of its own upstream calls failed or timed out - meaning the settings applied to this
      * room (e.g. lobby) may not reflect what was actually configured.
      */
+    screenAnnotation?: {
+        allowedParticipantIds?: string[];
+        permissionMode?: string;
+        presenterId?: string;
+        sessionId?: string;
+        updatedAt?: number;
+    };
     settingsIncomplete?: boolean;
     visitors?: {
         live: boolean;

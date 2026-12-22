@@ -15,6 +15,7 @@ import { isSpotTV } from '../../base/util/spot';
 import StageParticipantNameLabel from '../../display-name/components/web/StageParticipantNameLabel';
 import { FILMSTRIP_BREAKPOINT } from '../../filmstrip/constants';
 import { getVerticalViewMaxWidth, isFilmstripResizable } from '../../filmstrip/functions.web';
+import ScreenAnnotationOverlay from '../../screen-annotation/components/web/ScreenAnnotationOverlay';
 import SharedVideo from '../../shared-video/components/web/SharedVideo';
 import { setTileView } from '../../video-layout/actions.web';
 import Whiteboard from '../../whiteboard/components/web/Whiteboard';
@@ -246,6 +247,7 @@ class LargeVideo extends Component<IProps> {
                             playsInline = { true } /* for Safari on iOS to work */ />
                     </div>
                 </div>
+                <ScreenAnnotationOverlay />
                 {
                     _isDisplayNameVisible
                     && (

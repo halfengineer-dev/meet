@@ -36,6 +36,10 @@ import {
   PageTitle,
   ZoomScreenWrapper,
 } from '@/components/morph';
+import {
+  FLOATING_TAB_CLEARANCE,
+  useOptionalTabBarScroll,
+} from '@/components/navigation/TabBarScrollContext';
 import { useTheme } from '@/theme/useTheme';
 import { useAppTranslation } from '@/i18n/useAppTranslation';
 
@@ -48,6 +52,7 @@ export function ProfileScreen() {
   const route = useRoute();
   const isZoomedModal = route.name === 'Profile';
   const scrollOffsetRef = useRef(0);
+  const tabScroll = useOptionalTabBarScroll();
 
   const user = useAuthStore(state => state.user);
   const logout = useAuthStore(state => state.logout);
@@ -108,11 +113,18 @@ export function ProfileScreen() {
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={e => {
-          scrollOffsetRef.current = e.nativeEvent.contentOffset.y;
+          const y = e.nativeEvent.contentOffset.y;
+          scrollOffsetRef.current = y;
+          if (!isZoomedModal) {
+            tabScroll?.reportScrollY(y);
+          }
         }}
         contentContainerStyle={[
           styles.scrollContent,
-          { maxWidth: theme.sizes.maxContentWidth },
+          {
+            maxWidth: theme.sizes.maxContentWidth,
+            paddingBottom: isZoomedModal ? 48 : FLOATING_TAB_CLEARANCE,
+          },
         ]}>
         <PageTitle
           title={t('tabs.profile')}

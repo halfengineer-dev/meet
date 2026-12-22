@@ -1,16 +1,20 @@
 import { connect } from 'react-redux';
 
 import { IReduxState } from '../../../app/types';
+import { openSheet } from '../../../base/dialog/actions';
 import { CHAT_ENABLED } from '../../../base/flags/constants';
 import { getFeatureFlag } from '../../../base/flags/functions';
 import { translate } from '../../../base/i18n/functions';
 import { IconChatUnread, IconMessage } from '../../../base/icons/svg';
 import AbstractButton, { IProps as AbstractButtonProps } from '../../../base/toolbox/components/AbstractButton';
 import { arePollsDisabled } from '../../../conference/functions.any';
-import { navigate } from '../../../mobile/navigation/components/conference/ConferenceNavigationContainerRef';
-import { screen } from '../../../mobile/navigation/routes';
 import { getUnreadPollCount } from '../../../polls/functions';
+import { OPEN_CHAT } from '../../actionTypes';
+import { setFocusedTab } from '../../actions.any';
+import { ChatTabs } from '../../constants';
 import { getUnreadCount, getUnreadFilesCount, isChatDisabled } from '../../functions';
+
+import ChatSheet from './ChatSheet';
 
 interface IProps extends AbstractButtonProps {
 
@@ -41,9 +45,9 @@ class ChatButton extends AbstractButton<IProps> {
      * @returns {void}
      */
     override _handleClick() {
-        this.props._isPollsDisabled
-            ? navigate(screen.conference.chat)
-            : navigate(screen.conference.chatTabs.main);
+        this.props.dispatch(openSheet(ChatSheet));
+        this.props.dispatch(setFocusedTab(ChatTabs.CHAT));
+        this.props.dispatch({ type: OPEN_CHAT });
     }
 
     /**

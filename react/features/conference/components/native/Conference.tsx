@@ -1,5 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import {
     BackHandler,
     NativeModules,
@@ -34,7 +34,7 @@ import CalleeInfoContainer from '../../../invite/components/callee-info/CalleeIn
 import LargeVideo from '../../../large-video/components/LargeVideo.native';
 import { getIsLobbyVisible } from '../../../lobby/functions';
 import { screen } from '../../../mobile/navigation/routes';
-import { isPipEnabled, setPictureInPictureEnabled } from '../../../mobile/picture-in-picture/functions';
+import { isPipEnabled, setAutoPipEnabled, setPictureInPictureEnabled } from '../../../mobile/picture-in-picture/functions';
 import Captions from '../../../subtitles/components/native/Captions';
 import { isTimeTimerExpiredUnacknowledged } from '../../../time-timer/functions.native';
 import { setToolboxVisible } from '../../../toolbox/actions.native';
@@ -113,6 +113,11 @@ interface IProps extends AbstractProps {
     _lowBandwidthModeEnabled: boolean;
 
     /**
+     * Auto PiP preference injected from host app.
+     */
+    _autoPipEnabled: boolean;
+
+    /**
      * Whether Picture-in-Picture is enabled.
      */
     _pictureInPictureEnabled: boolean;
@@ -138,6 +143,11 @@ interface IProps extends AbstractProps {
      * notification has not been dismissed yet — drives the red expired frame.
      */
     _timerExpired: boolean;
+
+    /**
+     * Auto-hide timeout in milliseconds for conference toolbars.
+     */
+    _toolboxTimeoutMs: number;
 
     /**
      * The indicator which determines whether the Toolbox is visible.
@@ -176,6 +186,11 @@ class Conference extends AbstractConference<IProps, State> {
      * Timeout ref.
      */
     _expandedLabelTimeout: any;
+
+    /**
+     * Auto-hide timeout ref for top & bottom toolbars.
+     */
+    _autoHideTimeout: any;
 
     /**
      * Initializes hardwareBackPress subscription.
@@ -223,6 +238,10 @@ class Conference extends AbstractConference<IProps, State> {
         if (_lowBandwidthModeEnabled && _startCarMode) {
             navigation.navigate(screen.conference.carmode);
         }
+
+        // Show top & bottom conference options for 5 seconds on join, then auto-hide.
+        this._setToolboxVisible(true);
+        this._scheduleToolboxAutoHide();
     }
 
     /**
@@ -235,8 +254,15 @@ class Conference extends AbstractConference<IProps, State> {
             _lowBandwidthModeEnabled,
             _showLobby,
             _startCarMode,
+            _toolboxVisible,
             navigation
         } = this.props;
+
+        if (!prevProps._toolboxVisible && _toolboxVisible) {
+            this._scheduleToolboxAutoHide();
+        } else if (prevProps._toolboxVisible && !_toolboxVisible) {
+            clearTimeout(this._autoHideTimeout);
+        }
 
         if (!prevProps._showLobby && _showLobby) {
             navigation.navigate(screen.lobby.root);
@@ -265,6 +291,7 @@ class Conference extends AbstractConference<IProps, State> {
         this._hardwareBackPressSubscription?.remove();
 
         clearTimeout(this._expandedLabelTimeout.current ?? 0);
+        clearTimeout(this._autoHideTimeout);
     }
 
     /**
@@ -311,24 +338,21 @@ class Conference extends AbstractConference<IProps, State> {
      * Handles a hardware button press for back navigation. Enters Picture-in-Picture mode
      * (if supported) or leaves the associated {@code Conference} otherwise.
      *
-     * @returns {boolean} Exiting the app is undesired, so {@code true} is always returned.
+     * Hardware back never terminates the call if PiP is unavailable — returning {@code false}
+     * allows the host RN screen's confirmation modal to handle intentional leave gracefully.
+     *
+     * @returns {boolean}
      */
     _onHardwareBackPress() {
-        let p;
-
-        if (this.props._pictureInPictureEnabled) {
+        if (this.props._pictureInPictureEnabled && this.props._autoPipEnabled) {
             const { PictureInPicture } = NativeModules;
 
-            p = PictureInPicture.enterPictureInPicture();
-        } else {
-            p = Promise.reject(new Error('PiP not enabled'));
+            PictureInPicture?.enterPictureInPicture?.()?.catch?.(() => {});
+
+            return true;
         }
 
-        p.catch(() => {
-            this.props.dispatch(appNavigate(undefined));
-        });
-
-        return true;
+        return false;
     }
 
     /**
@@ -455,21 +479,13 @@ class Conference extends AbstractConference<IProps, State> {
                     }
                 </View>
 
-                <SafeAreaView
-                    edges = { [ 'left', 'right', 'top' ] }
-                    pointerEvents = 'box-none'
-                    style = {
-                        (_toolboxVisible
-                            ? styles.titleBarSafeViewColor
-                            : styles.titleBarSafeViewTransparent) as ViewStyle }>
-                    <TitleBar _createOnPress = { this._createOnPress } />
-                </SafeAreaView>
+                <TitleBar _createOnPress = { this._createOnPress } />
                 <SafeAreaView
                     edges = { [ 'bottom', 'left', 'right', !_toolboxVisible && 'top' ].filter(Boolean) as Edge[] }
                     pointerEvents = 'box-none'
                     style = {
                         (_toolboxVisible
-                            ? [ styles.titleBarSafeViewTransparent, { top: this.props.insets.top + 50 } ]
+                            ? [ styles.titleBarSafeViewTransparent, { top: this.props.insets.top + 56 } ]
                             : styles.titleBarSafeViewTransparent) as ViewStyle
                     }>
                     <View
@@ -577,6 +593,21 @@ class Conference extends AbstractConference<IProps, State> {
     _setToolboxVisible(visible: boolean) {
         this.props.dispatch(setToolboxVisible(visible));
     }
+
+    /**
+     * Schedules automatic hiding of the top & bottom bars after 5 seconds.
+     *
+     * @private
+     * @returns {void}
+     */
+    _scheduleToolboxAutoHide() {
+        clearTimeout(this._autoHideTimeout);
+        const timeoutMs = this.props._toolboxTimeoutMs || 5000;
+
+        this._autoHideTimeout = setTimeout(() => {
+            this._setToolboxVisible(false);
+        }, timeoutMs);
+    }
 }
 
 /**
@@ -591,11 +622,14 @@ function _mapStateToProps(state: IReduxState, _ownProps: any) {
     const { isOpen } = state['features/participants-pane'];
     const { aspectRatio, reducedUI } = state['features/base/responsive-ui'];
     const { backgroundColor } = state['features/dynamic-branding'];
+    const { faceonnTheme, toolbarConfig } = state['features/base/config'];
     const { startCarMode } = state['features/base/settings'];
     const { enabled: lowBandwidthModeEnabled } = state['features/base/low-bandwidth-mode'];
-    const brandingStyles = backgroundColor ? {
-        background: backgroundColor
+    const effectiveBg = faceonnTheme?.background || backgroundColor;
+    const brandingStyles = effectiveBg ? {
+        backgroundColor: effectiveBg
     } : undefined;
+    const toolboxTimeoutMs = toolbarConfig?.timeout ?? toolbarConfig?.initialTimeout ?? 5000;
 
     return {
         ...abstractMapStateToProps(state),
@@ -608,11 +642,13 @@ function _mapStateToProps(state: IReduxState, _ownProps: any) {
         _isDisplayNameVisible: isDisplayNameVisible(state),
         _isParticipantsPaneOpen: isOpen,
         _largeVideoParticipantId: state['features/large-video'].participantId,
+        _autoPipEnabled: faceonnTheme?.autoPipEnabled !== false,
         _pictureInPictureEnabled: isPipEnabled(state),
         _reducedUI: reducedUI,
         _showLobby: getIsLobbyVisible(state),
         _startCarMode: startCarMode,
         _timerExpired: isTimeTimerExpiredUnacknowledged(state),
+        _toolboxTimeoutMs: toolboxTimeoutMs,
         _toolboxVisible: isToolboxVisible(state)
     };
 }
@@ -620,13 +656,23 @@ function _mapStateToProps(state: IReduxState, _ownProps: any) {
 export default withSafeAreaInsets(connect(_mapStateToProps)(props => {
     const dispatch = useDispatch();
 
+    // Keep PiP eligibility tied to the active conference lifecycle (mount/unmount)
+    // rather than transient internal modal blurs, and sync user's Auto PiP preference.
+    useEffect(() => {
+        setPictureInPictureEnabled(props._pictureInPictureEnabled);
+        setAutoPipEnabled(props._autoPipEnabled);
+
+        return () => {
+            setPictureInPictureEnabled(false);
+            setAutoPipEnabled(false);
+        };
+    }, [ props._pictureInPictureEnabled, props._autoPipEnabled ]);
+
     useFocusEffect(useCallback(() => {
         dispatch({ type: CONFERENCE_FOCUSED });
-        setPictureInPictureEnabled(true);
 
         return () => {
             dispatch({ type: CONFERENCE_BLURRED });
-            setPictureInPictureEnabled(false);
         };
     }, []));
 

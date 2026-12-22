@@ -59,6 +59,7 @@ export interface MeetingSettings {
 }
 
 export type MeetingType = 'instant' | 'scheduled' | 'recurring' | 'pmi';
+export type MeetingStatus = 'active' | 'ended' | 'scheduled' | 'cancelled';
 export type RecurrenceType = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom';
 
 export interface Meeting {
@@ -85,6 +86,7 @@ export interface Meeting {
   registrationRequired: boolean;
   alternativeHostIds: string[];
   endedAt: string | null;
+  startedAt?: string | null;
   expiresAt: string | null;
   settings: MeetingSettings;
   hasPasscode: boolean;
@@ -160,7 +162,11 @@ export type PublicMeetingStatus =
 
 export interface PublicMeetingInfo {
   status: PublicMeetingStatus;
+  resolutionStatus?: PublicMeetingStatus;
+  rawStatus?: MeetingStatus;
+  exists?: boolean;
   roomId: string;
+  id?: string;
   meetingId?: string;
   title?: string;
   description?: string | null;
@@ -173,11 +179,15 @@ export interface PublicMeetingInfo {
   isAlternativeHost?: boolean;
   isHost?: boolean;
   requiresPasscode?: boolean;
+  passcodeEnabled?: boolean;
   requiresAuthentication?: boolean;
+  requireAuthentication?: boolean;
   waitingRoomEnabled?: boolean;
   joinBeforeHost?: boolean;
   joinBeforeHostMinutes?: number;
   canJoinBeforeHostNow?: boolean;
+  isHostJoined?: boolean;
+  isHostInRoom?: boolean;
   allowGuestJoin?: boolean;
   allowChat?: boolean;
   allowScreenSharing?: boolean;

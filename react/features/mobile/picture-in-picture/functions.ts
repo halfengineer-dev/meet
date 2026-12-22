@@ -15,7 +15,7 @@ export function isPipEnabled(state: IReduxState) {
 
     // Override flag for Android, since it might be unsupported.
     if (Platform.OS === 'android' && (typeof enabled === 'undefined' || enabled)) {
-        enabled = NativeModules.PictureInPicture.SUPPORTED;
+        enabled = Boolean(NativeModules.PictureInPicture?.SUPPORTED);
     }
 
     return Boolean(enabled);
@@ -30,7 +30,21 @@ export function isPipEnabled(state: IReduxState) {
 export function setPictureInPictureEnabled(enabled: boolean) {
     const { PictureInPicture } = NativeModules;
 
-    if (PictureInPicture) {
+    if (PictureInPicture?.setPictureInPictureEnabled) {
         PictureInPicture.setPictureInPictureEnabled(enabled);
+    }
+}
+
+/**
+ * Syncs whether automatic PiP on background/Home is enabled.
+ *
+ * @param {boolean} autoEnabled - Whether automatic PiP is enabled by user preference.
+ * @returns {void}
+ */
+export function setAutoPipEnabled(autoEnabled: boolean) {
+    const { PictureInPicture } = NativeModules;
+
+    if (PictureInPicture?.setAutoEnterEnabled) {
+        PictureInPicture.setAutoEnterEnabled(autoEnabled);
     }
 }

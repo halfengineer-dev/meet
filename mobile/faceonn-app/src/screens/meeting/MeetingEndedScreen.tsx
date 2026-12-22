@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { StackScreenProps } from '@react-navigation/stack';
 import { CheckCircle2, Clock, Users } from 'lucide-react-native';
 import { RootStackParamList } from '@/navigation/types';
@@ -34,8 +34,23 @@ export function MeetingEndedScreen({ navigation, route }: Props) {
           ? 'Meeting expired'
           : 'You left the meeting';
 
+  const brandTextColor = theme.mode === 'light' ? '#0C1B44' : theme.colors.textPrimary;
+
   return (
     <ScreenContainer scroll>
+      {/* Top Faceonn Logo Header */}
+      <View testID="meeting-ended-brand-header" style={styles.brandHeader}>
+        <Image
+          source={require('@/assets/images/faceonn-mark.png')}
+          style={styles.brandLogo}
+          resizeMode="contain"
+          accessibilityLabel="Faceonn"
+        />
+        <Text style={[styles.brandName, { color: brandTextColor }]}>
+          {t('common.appName')}
+        </Text>
+      </View>
+
       <ClayCard elevated style={styles.card}>
         <View style={[styles.iconBox, { backgroundColor: theme.colors.primarySoft }]}>
           <CheckCircle2 size={36} color={theme.colors.primary} />
@@ -43,10 +58,10 @@ export function MeetingEndedScreen({ navigation, route }: Props) {
 
         <Badge label={statusText.toUpperCase()} tone="info" />
 
-        <Text style={[theme.typography.h1, { color: theme.colors.textPrimary, textAlign: 'center' }]}>
+        <Text style={[theme.typography.h1, styles.titleText, { color: theme.colors.textPrimary }]}>
           {t('conference.meetingEnded')}
         </Text>
-        <Text style={[theme.typography.body, { color: theme.colors.textSecondary, textAlign: 'center' }]}>
+        <Text style={[theme.typography.body, styles.subtitleText, { color: theme.colors.textSecondary }]}>
           {title} ({roomId})
         </Text>
 
@@ -102,8 +117,24 @@ export function MeetingEndedScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  brandHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginTop: 18,
+    marginBottom: 16,
+  },
+  brandLogo: {
+    width: 34,
+    height: 26,
+  },
+  brandName: {
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: -0.4,
+  },
   card: {
-    marginTop: 32,
     padding: 24,
     alignItems: 'center',
     gap: 12,
@@ -115,6 +146,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
+  },
+  titleText: {
+    textAlign: 'center',
+  },
+  subtitleText: {
+    textAlign: 'center',
   },
   statsRow: {
     width: '100%',

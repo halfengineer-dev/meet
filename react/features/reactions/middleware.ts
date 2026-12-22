@@ -163,12 +163,16 @@ MiddlewareRegistry.register((store: IStore) => (next: Function) => (action: AnyA
         const { buffer } = state['features/reactions'];
         const { conference } = state['features/base/conference'];
 
-        if (conference) {
-            conference.sendEndpointMessage('', {
-                name: ENDPOINT_REACTION_NAME,
-                reactions: buffer,
-                timestamp: Date.now()
-            });
+        if (conference && buffer?.length) {
+            try {
+                conference.sendEndpointMessage('', {
+                    name: ENDPOINT_REACTION_NAME,
+                    reactions: buffer,
+                    timestamp: Date.now()
+                });
+            } catch {
+                // BridgeChannel may not be initialized yet (e.g. solo call or pre-JVB setup).
+            }
         }
         break;
     }

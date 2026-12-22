@@ -44,7 +44,8 @@ if (navigator.product === 'ReactNative') {
         'sdp:SDPUtils': 'info',
         'xmpp:ChatRoom': 'warn',
         'xmpp:JingleSessionPC': 'info',
-        'xmpp:strophe.jingle': 'info'
+        'xmpp:StropheErrorHandler': 'error',
+        'xmpp:strophe.jingle': 'warn'
     };
 
     DEFAULT_STATE.config.loggers = {

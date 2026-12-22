@@ -16,6 +16,8 @@ import MiddlewareRegistry from '../../base/redux/MiddlewareRegistry';
 import StateListenerRegistry from '../../base/redux/StateListenerRegistry';
 import { toggleScreensharing } from '../../base/tracks/actions.native';
 import { isLocalVideoTrackDesktop } from '../../base/tracks/functions.native';
+import { SET_TOOLBOX_VISIBLE, TOGGLE_TOOLBOX_VISIBLE } from '../../toolbox/actionTypes';
+import { isToolboxVisible } from '../../toolbox/functions.native';
 import { READY_TO_CLOSE } from '../external-api/actionTypes';
 import { participantToParticipantInfo } from '../external-api/functions';
 import { ENTER_PICTURE_IN_PICTURE } from '../picture-in-picture/actionTypes';
@@ -112,6 +114,10 @@ function _unregisterForScreenShareEvents() {
         break;
     case ENTER_PICTURE_IN_PICTURE:
         rnSdkHandlers?.onEnterPictureInPicture?.();
+        break;
+    case SET_TOOLBOX_VISIBLE:
+    case TOGGLE_TOOLBOX_VISIBLE:
+        rnSdkHandlers?.onToolboxVisibilityChanged?.({ visible: isToolboxVisible(store.getState()) });
         break;
     case ENDPOINT_MESSAGE_RECEIVED: {
         const { data, participant } = action;

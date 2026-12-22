@@ -91,7 +91,8 @@ public class JMOngoingConferenceService extends Service {
                 }
             }
         } catch (Exception e) {
-            JitsiMeetLogger.e(e, TAG + " Error in onCreate");
+            JitsiMeetLogger.e(e, TAG + " Error in onCreate; stopping service safely");
+            stopSelf();
         }
     }
 

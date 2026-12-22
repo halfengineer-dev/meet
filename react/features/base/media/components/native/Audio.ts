@@ -25,7 +25,8 @@ export default class Audio extends AbstractAudio {
      */
     _soundLoadedCallback(error: Error) {
         if (error) {
-            logger.error('Failed to load sound', error);
+            logger.debug('Sound asset unavailable:', this.props.src, error);
+            this._sound = null;
         } else {
             this.setAudioElementImpl(this._sound);
         }

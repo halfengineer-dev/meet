@@ -12,6 +12,7 @@ import { arePollsDisabled } from '../../../conference/functions.any';
 import { navigate } from '../../../mobile/navigation/components/conference/ConferenceNavigationContainerRef';
 import { screen } from '../../../mobile/navigation/routes';
 import { handleLobbyChatInitialized, openChat } from '../../actions.native';
+import { isChatDisabled } from '../../functions';
 
 export interface IProps extends AbstractButtonProps {
 
@@ -96,7 +97,7 @@ class PrivateMessageButton extends AbstractButton<IProps, any> {
  * @returns {IProps}
  */
 export function _mapStateToProps(state: IReduxState, ownProps: any) {
-    const enabled = getFeatureFlag(state, CHAT_ENABLED, true);
+    const enabled = getFeatureFlag(state, CHAT_ENABLED, true) && !isChatDisabled(state);
     const { visible = enabled, isLobbyMessage, participantID } = ownProps;
 
     return {

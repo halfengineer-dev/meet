@@ -1,16 +1,53 @@
-import React, { Component } from 'react';
-import { GestureResponderEvent } from 'react-native';
-import { MediaStream, RTCView } from 'react-native-webrtc';
+import React, { Component, createRef } from 'react';
+import { GestureResponderEvent, Platform } from 'react-native';
+import { MediaStream, RTCPIPView, RTCView, startIOSPIP, stopIOSPIP } from 'react-native-webrtc';
 
 import Pressable from '../../../react/components/native/Pressable';
 
 import VideoTransform from './VideoTransform';
 import styles from './styles';
 
+let activeIosPipRef: React.RefObject<any> | null = null;
+
+/**
+ * Triggers iOS AVPictureInPictureController for the active remote stage RTCPIPView.
+ * Returns true if the native command was dispatched, false if no eligible view is mounted.
+ */
+export function triggerManualIosPip(): boolean {
+    if (Platform.OS !== 'ios' || !activeIosPipRef?.current) {
+        return false;
+    }
+    try {
+        startIOSPIP?.(activeIosPipRef);
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Stops iOS AVPictureInPictureController if currently active.
+ */
+export function stopManualIosPip(): void {
+    if (Platform.OS !== 'ios' || !activeIosPipRef?.current) {
+        return;
+    }
+    try {
+        stopIOSPIP?.(activeIosPipRef);
+    } catch {
+        // Ignore if already dismissed
+    }
+}
+
 /**
  * The type of the React {@code Component} props of {@link Video}.
  */
 interface IProps {
+    autoPipEnabled?: boolean;
+
+    iosPipEnabled?: boolean;
+
     mirror: boolean;
 
     onPlaying: Function;
@@ -59,6 +96,8 @@ interface IProps {
  * {@link RTCView}.
  */
 export default class Video extends Component<IProps> {
+    _pipRef = createRef<any>();
+
     /**
      * React Component method that executes once component is mounted.
      *
@@ -67,9 +106,28 @@ export default class Video extends Component<IProps> {
     override componentDidMount() {
         // RTCView currently does not support media events, so just fire
         // onPlaying callback when <RTCView> is rendered.
-        const { onPlaying } = this.props;
+        const { iosPipEnabled, onPlaying } = this.props;
 
+        if (Platform.OS === 'ios' && iosPipEnabled) {
+            activeIosPipRef = this._pipRef;
+        }
         onPlaying?.();
+    }
+
+    override componentDidUpdate(prevProps: IProps) {
+        if (Platform.OS === 'ios') {
+            if (this.props.iosPipEnabled && this.props.stream) {
+                activeIosPipRef = this._pipRef;
+            } else if (prevProps.iosPipEnabled && !this.props.iosPipEnabled && activeIosPipRef === this._pipRef) {
+                activeIosPipRef = null;
+            }
+        }
+    }
+
+    override componentWillUnmount() {
+        if (activeIosPipRef === this._pipRef) {
+            activeIosPipRef = null;
+        }
     }
 
     /**
@@ -79,24 +137,38 @@ export default class Video extends Component<IProps> {
      * @returns {ReactElement|null}
      */
     override render() {
-        const { onPress, stream, zoomEnabled } = this.props;
+        const { autoPipEnabled, iosPipEnabled, onPress, stream, zoomEnabled } = this.props;
 
         if (stream) {
-            // RTCView
+            // RTCView / RTCPIPView (iOS PiP enabled strictly for single remote stage view)
             const style = styles.video;
             const objectFit
                 = zoomEnabled
                     ? 'contain'
                     : 'cover';
-            const rtcView
-                = (
-                    <RTCView
-                        mirror = { this.props.mirror }
-                        objectFit = { objectFit }
-                        streamURL = { stream.toURL() }
-                        style = { style }
-                        zOrder = { this.props.zOrder } />
-                );
+            const useIosPip = Platform.OS === 'ios' && Boolean(iosPipEnabled) && Boolean(RTCPIPView);
+            const rtcView = useIosPip ? (
+                <RTCPIPView
+                    iosPIP = { {
+                        enabled: true,
+                        preferredSize: { width: 320, height: 180 },
+                        startAutomatically: autoPipEnabled !== false,
+                        stopAutomatically: true
+                    } }
+                    mirror = { this.props.mirror }
+                    objectFit = { objectFit }
+                    ref = { this._pipRef }
+                    streamURL = { stream.toURL() }
+                    style = { style }
+                    zOrder = { this.props.zOrder } />
+            ) : (
+                <RTCView
+                    mirror = { this.props.mirror }
+                    objectFit = { objectFit }
+                    streamURL = { stream.toURL() }
+                    style = { style }
+                    zOrder = { this.props.zOrder } />
+            );
 
             // VideoTransform implements "pinch to zoom". As part of "pinch to
             // zoom", it implements onPress, of course.

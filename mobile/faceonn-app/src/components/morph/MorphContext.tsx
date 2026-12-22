@@ -56,9 +56,10 @@ interface MorphZoomContextValue {
   unregisterNode: (role: 'source' | 'target', id: string, handle: MorphNodeHandle) => void;
   beginZoomOpen: (origin: WindowRect, groupKey?: string, morphIds?: string[]) => void;
   startTargetFlights: (morphIds?: string[]) => void;
-  beginZoomClose: (morphIds?: string[], interactiveProgress?: number) => void;
+  beginZoomClose: (morphIds?: string[], interactiveProgress?: number) => Promise<void>;
   finishZoomClose: () => void;
   cancelZoomClose: () => void;
+  forceClearMorph: () => void;
   setInteractiveProgress: (progress: number) => void;
 }
 
@@ -89,6 +90,12 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
   const targetsRef = useRef<Map<string, MorphNodeHandle[]>>(new Map());
   const activeMorphIdsRef = useRef<string[]>([]);
   const watchdogRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const openTokenRef = useRef(0);
+  const closeTokenRef = useRef(0);
+  const closePrepRef = useRef<Promise<void> | null>(null);
+  const isFinishingCloseRef = useRef(false);
+  const finishingCloseSinceRef = useRef(0);
+  const latestInteractiveProgressRef = useRef(0);
 
   useEffect(() => {
     let mounted = true;
@@ -109,9 +116,9 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Watchdog (~10Hz while parked, matching FtMorphModule.swift armWatchdog)
+  // Watchdog (~10Hz while parked or flying, matching FtMorphModule.swift armWatchdog)
   useEffect(() => {
-    if (parkedIds.size === 0) {
+    if (parkedIds.size === 0 && flights.length === 0) {
       if (watchdogRef.current) {
         clearInterval(watchdogRef.current);
         watchdogRef.current = null;
@@ -120,11 +127,18 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
     }
 
     watchdogRef.current = setInterval(() => {
-      const stillHasTarget = Array.from(parkedIds).some(id => {
+      const checkIds = parkedIds.size > 0 ? Array.from(parkedIds) : flights.map(f => f.id);
+      const stillHasTarget = checkIds.some(id => {
         const t = targetsRef.current.get(id);
         return Boolean(t && t.length > 0);
       });
-      if (!stillHasTarget && flights.length === 0) {
+      const finishTimedOut =
+        isFinishingCloseRef.current &&
+        Date.now() - finishingCloseSinceRef.current > DROP_IN_DURATION_MS + 400;
+
+      if (!stillHasTarget && (!isFinishingCloseRef.current || finishTimedOut)) {
+        isFinishingCloseRef.current = false;
+        setFlights([]);
         setParkedIds(new Set());
         setOriginRect(null);
         setActiveGroupKey(null);
@@ -137,7 +151,7 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
         watchdogRef.current = null;
       }
     };
-  }, [flights.length, parkedIds]);
+  }, [flights, parkedIds]);
 
   const registerNode = useCallback(
     (role: 'source' | 'target', id: string, handle: MorphNodeHandle) => {
@@ -167,14 +181,22 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
 
   const beginZoomOpen = useCallback(
     (origin: WindowRect, groupKey?: string, morphIds: string[] = []) => {
+      openTokenRef.current += 1;
+      closeTokenRef.current += 1;
+      closePrepRef.current = null;
+      isFinishingCloseRef.current = false;
+      progressAnim.stopAnimation();
+      setFlights([]);
       setOriginRect(origin);
       setActiveGroupKey(groupKey ?? null);
       activeMorphIdsRef.current = morphIds;
       if (!reducedMotion && morphIds.length > 0) {
         setParkedIds(new Set(morphIds));
+      } else {
+        setParkedIds(new Set());
       }
     },
-    [reducedMotion],
+    [progressAnim, reducedMotion],
   );
 
   const startTargetFlights = useCallback(
@@ -183,6 +205,7 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
         setFlights([]);
         return;
       }
+      const token = openTokenRef.current;
       const ids = explicitIds && explicitIds.length > 0 ? explicitIds : activeMorphIdsRef.current;
       if (ids.length === 0) {
         return;
@@ -196,6 +219,9 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
         const dst = dstList?.[dstList.length - 1];
         if (!src || !dst) continue;
         const [from, to] = await Promise.all([src.measure(), dst.measure()]);
+        if (openTokenRef.current !== token) {
+          return;
+        }
         if (
           !from ||
           !to ||
@@ -216,7 +242,7 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      if (resolved.length === 0) {
+      if (openTokenRef.current !== token || resolved.length === 0) {
         return;
       }
 
@@ -227,8 +253,8 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
         duration: EASE_DURATION_MS,
         easing: EASE_BEZIER,
         useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (finished) {
+      }).start(() => {
+        if (openTokenRef.current === token && !isFinishingCloseRef.current) {
           setFlights([]);
         }
       });
@@ -246,42 +272,64 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const resolved: ActiveFlight[] = [];
-      for (const id of ids) {
-        const srcList = sourcesRef.current.get(id);
-        const dstList = targetsRef.current.get(id);
-        const src = srcList?.[srcList.length - 1];
-        const dst = dstList?.[dstList.length - 1];
-        if (!src || !dst) continue;
-        const [to, from] = await Promise.all([src.measure(), dst.measure()]);
-        if (!from || !to || from.width <= 0 || to.width <= 0) continue;
-        resolved.push({
-          id,
-          from,
-          to,
-          fromNode: dst.renderClone(),
-          toNode: src.renderClone(),
-          reverse: true,
-        });
-      }
+      const token = ++closeTokenRef.current;
+      latestInteractiveProgressRef.current = Math.min(Math.max(interactiveProgress, 0), 1);
 
-      if (resolved.length > 0) {
-        progressAnim.setValue(interactiveProgress);
-        setFlights(resolved);
-      }
+      const prep = (async () => {
+        const resolved: ActiveFlight[] = [];
+        for (const id of ids) {
+          const srcList = sourcesRef.current.get(id);
+          const dstList = targetsRef.current.get(id);
+          const src = srcList?.[srcList.length - 1];
+          const dst = dstList?.[dstList.length - 1];
+          if (!src || !dst) continue;
+          const [to, from] = await Promise.all([src.measure(), dst.measure()]);
+          if (closeTokenRef.current !== token) {
+            return;
+          }
+          if (!from || !to || from.width <= 0 || to.width <= 0) continue;
+          resolved.push({
+            id,
+            from,
+            to,
+            fromNode: dst.renderClone(),
+            toNode: src.renderClone(),
+            reverse: true,
+          });
+        }
+
+        if (closeTokenRef.current !== token) {
+          return;
+        }
+
+        if (resolved.length > 0) {
+          progressAnim.setValue(latestInteractiveProgressRef.current);
+          setFlights(resolved);
+        }
+      })().finally(() => {
+        if (closeTokenRef.current === token) {
+          closePrepRef.current = null;
+        }
+      });
+
+      closePrepRef.current = prep;
+      await prep;
     },
     [progressAnim, reducedMotion],
   );
 
   const setInteractiveProgress = useCallback(
     (progress: number) => {
-      progressAnim.setValue(Math.min(Math.max(progress, 0), 1));
+      const clamped = Math.min(Math.max(progress, 0), 1);
+      latestInteractiveProgressRef.current = clamped;
+      progressAnim.setValue(clamped);
     },
     [progressAnim],
   );
 
   const finishZoomClose = useCallback(() => {
     if (reducedMotion) {
+      isFinishingCloseRef.current = false;
       setFlights([]);
       setParkedIds(new Set());
       setOriginRect(null);
@@ -289,20 +337,43 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    Animated.timing(progressAnim, {
-      toValue: 1,
-      duration: DROP_IN_DURATION_MS,
-      easing: DROP_IN_EASING,
-      useNativeDriver: true,
-    }).start(() => {
-      setFlights([]);
-      setParkedIds(new Set());
-      setOriginRect(null);
-      setActiveGroupKey(null);
-    });
+    const sessionToken = openTokenRef.current;
+    isFinishingCloseRef.current = true;
+    finishingCloseSinceRef.current = Date.now();
+
+    const runAnimation = () => {
+      if (openTokenRef.current !== sessionToken) {
+        isFinishingCloseRef.current = false;
+        return;
+      }
+      finishingCloseSinceRef.current = Date.now();
+      Animated.timing(progressAnim, {
+        toValue: 1,
+        duration: DROP_IN_DURATION_MS,
+        easing: DROP_IN_EASING,
+        useNativeDriver: true,
+      }).start(() => {
+        if (openTokenRef.current === sessionToken) {
+          isFinishingCloseRef.current = false;
+          setFlights([]);
+          setParkedIds(new Set());
+          setOriginRect(null);
+          setActiveGroupKey(null);
+        }
+      });
+    };
+
+    if (closePrepRef.current) {
+      closePrepRef.current.then(runAnimation).catch(runAnimation);
+    } else {
+      runAnimation();
+    }
   }, [progressAnim, reducedMotion]);
 
   const cancelZoomClose = useCallback(() => {
+    closeTokenRef.current += 1;
+    closePrepRef.current = null;
+    isFinishingCloseRef.current = false;
     Animated.timing(progressAnim, {
       toValue: 0,
       duration: EASE_DURATION_MS,
@@ -311,6 +382,18 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
     }).start(() => {
       setFlights([]);
     });
+  }, [progressAnim]);
+
+  const forceClearMorph = useCallback(() => {
+    openTokenRef.current += 1;
+    closeTokenRef.current += 1;
+    closePrepRef.current = null;
+    isFinishingCloseRef.current = false;
+    progressAnim.stopAnimation();
+    setFlights([]);
+    setParkedIds(new Set());
+    setOriginRect(null);
+    setActiveGroupKey(null);
   }, [progressAnim]);
 
   const flyingIds = useMemo(() => new Set(flights.map(f => f.id)), [flights]);
@@ -330,6 +413,7 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
       beginZoomClose,
       finishZoomClose,
       cancelZoomClose,
+      forceClearMorph,
       setInteractiveProgress,
     }),
     [
@@ -346,6 +430,7 @@ export function MorphZoomProvider({ children }: { children: React.ReactNode }) {
       beginZoomClose,
       finishZoomClose,
       cancelZoomClose,
+      forceClearMorph,
       setInteractiveProgress,
     ],
   );

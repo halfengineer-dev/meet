@@ -97,6 +97,7 @@ export async function performSingleFlightRefresh(): Promise<string | null> {
     try {
       const stored = await secureStorage.loadTokens();
       if (!stored?.refreshToken) {
+        await secureStorage.clearTokens();
         authBridge?.onSessionInvalidated('NO_REFRESH_TOKEN');
         return null;
       }
@@ -115,16 +116,23 @@ export async function performSingleFlightRefresh(): Promise<string | null> {
       );
 
       const data = response.data;
-      if (!data.accessToken || !data.refreshToken) {
+      const nextRefreshToken = data.refreshToken || stored.refreshToken;
+      if (!data.accessToken || !nextRefreshToken) {
         throw new Error('Malformed refresh response from server');
       }
 
       await secureStorage.saveTokens({
         accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
+        refreshToken: nextRefreshToken,
       });
+      if (data.user) {
+        secureStorage.saveUser(data.user);
+      }
 
-      authBridge?.onTokensRefreshed(data);
+      authBridge?.onTokensRefreshed({
+        ...data,
+        refreshToken: nextRefreshToken,
+      });
       return data.accessToken;
     } catch (err) {
       const normalized = normalizeAxiosError(err);

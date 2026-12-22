@@ -18,6 +18,9 @@ interface PreferencesState {
   preferredAudioOutput: AudioOutputPreference;
   videoQuality: VideoQualityPreference;
   mirrorVideo: boolean;
+  autoPipEnabled: boolean;
+  blurBackground: boolean;
+  alwaysShowPreview: boolean;
   captionsEnabledDefault: boolean;
   captionLanguage: string;
   spokenLanguage: string;
@@ -36,6 +39,9 @@ interface PreferencesState {
   setPreferredAudioOutput: (output: AudioOutputPreference) => void;
   setVideoQuality: (quality: VideoQualityPreference) => void;
   setMirrorVideo: (mirror: boolean) => void;
+  setAutoPipEnabled: (enabled: boolean) => void;
+  setBlurBackground: (enabled: boolean) => void;
+  setAlwaysShowPreview: (enabled: boolean) => void;
   setCaptionsEnabledDefault: (enabled: boolean) => void;
   setCaptionLanguage: (lang: string) => void;
   setSpokenLanguage: (lang: string) => void;
@@ -57,6 +63,9 @@ export const usePreferencesStore = create<PreferencesState>(set => ({
     (preferencesStorage.getString(k.PREFERRED_AUDIO_OUTPUT) as AudioOutputPreference) || 'auto',
   videoQuality: (preferencesStorage.getString(k.VIDEO_QUALITY) as VideoQualityPreference) || 'hd',
   mirrorVideo: preferencesStorage.getBoolean(k.MIRROR_VIDEO, true),
+  autoPipEnabled: preferencesStorage.getBoolean(k.AUTO_PIP_ENABLED, true),
+  blurBackground: preferencesStorage.getBoolean(k.BLUR_BACKGROUND, false),
+  alwaysShowPreview: preferencesStorage.getBoolean(k.ALWAYS_SHOW_PREVIEW, true),
   captionsEnabledDefault: preferencesStorage.getBoolean(k.CAPTIONS_ENABLED_DEFAULT, false),
   captionLanguage: preferencesStorage.getString(k.CAPTION_LANGUAGE) || 'original',
   spokenLanguage: preferencesStorage.getString(k.SPOKEN_LANGUAGE) || 'auto',
@@ -119,6 +128,18 @@ export const usePreferencesStore = create<PreferencesState>(set => ({
   setMirrorVideo: mirrorVideo => {
     preferencesStorage.setBoolean(k.MIRROR_VIDEO, mirrorVideo);
     set({ mirrorVideo });
+  },
+  setAutoPipEnabled: autoPipEnabled => {
+    preferencesStorage.setBoolean(k.AUTO_PIP_ENABLED, autoPipEnabled);
+    set({ autoPipEnabled });
+  },
+  setBlurBackground: blurBackground => {
+    preferencesStorage.setBoolean(k.BLUR_BACKGROUND, blurBackground);
+    set({ blurBackground });
+  },
+  setAlwaysShowPreview: alwaysShowPreview => {
+    preferencesStorage.setBoolean(k.ALWAYS_SHOW_PREVIEW, alwaysShowPreview);
+    set({ alwaysShowPreview });
   },
   setCaptionsEnabledDefault: captionsEnabledDefault => {
     preferencesStorage.setBoolean(k.CAPTIONS_ENABLED_DEFAULT, captionsEnabledDefault);

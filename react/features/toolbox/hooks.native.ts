@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
+import { CHAT_ENABLED } from '../base/flags/constants';
+import { getFeatureFlag } from '../base/flags/functions';
+import { isChatDisabled } from '../chat/functions';
 import ChatButton from '../chat/components/native/ChatButton';
 import RaiseHandContainerButtons from '../reactions/components/native/RaiseHandContainerButtons';
 import TileViewButton from '../video-layout/components/TileViewButton';
@@ -74,15 +77,20 @@ export function useNativeToolboxButtons(
         _customToolbarButtons?: ICustomToolbarButton[]): { [key: string]: IToolboxNativeButton; } {
     const _iAmVisitor = useSelector(iAmVisitor);
     const _isScreenShareButtonDisabled = useSelector(isDesktopShareButtonDisabled);
+    const _isChatAvailable = useSelector((state: IReduxState) =>
+        getFeatureFlag(state, CHAT_ENABLED, true) && !isChatDisabled(state));
 
     return useMemo(() => {
         const buttons: { [key in NativeToolbarButton]?: IToolboxNativeButton; } = {
-            chat,
             raisehand,
             tileview,
             overflowmenu,
             hangup
         };
+
+        if (_isChatAvailable) {
+            buttons.chat = chat;
+        }
 
         if (!_iAmVisitor) {
             buttons.microphone = microphone;
@@ -111,5 +119,5 @@ export function useNativeToolboxButtons(
             ...buttons,
             ...customButtons
         };
-    }, [ _iAmVisitor, _isScreenShareButtonDisabled, _customToolbarButtons ]);
+    }, [ _iAmVisitor, _isChatAvailable, _isScreenShareButtonDisabled, _customToolbarButtons ]);
 }

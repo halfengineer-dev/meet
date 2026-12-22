@@ -96,12 +96,10 @@ const styles = {
      * The style of the root/top-level container of {@link Toolbox}.
      */
     toolboxContainer: {
-        backgroundColor: BaseTheme.palette.uiBackground,
+        backgroundColor: 'rgba(18, 18, 22, 0.74)',
+        borderTopWidth: 0.5,
+        borderTopColor: 'rgba(255, 255, 255, 0.1)',
         flexDirection: 'column',
-        maxWidth: 580,
-        marginHorizontal: 'auto',
-        marginVertical: BaseTheme.spacing[0],
-        paddingHorizontal: BaseTheme.spacing[2],
         width: '100%'
     },
 

@@ -17,6 +17,7 @@ import { AudioMixerEffect } from '../../stream-effects/audio-mixer/AudioMixerEff
 import { getCurrentConference } from '../conference/functions';
 import { notifyCameraError, notifyMicError } from '../devices/actions.web';
 import { openDialog } from '../dialog/actions';
+import { isMacOS } from '../environment/environment';
 import { JitsiTrackErrors, JitsiTrackEvents, browser } from '../lib-jitsi-meet';
 import { createLocalTrack } from '../lib-jitsi-meet/functions.any';
 import { gumPending, setScreenshareMuted } from '../media/actions';
@@ -489,6 +490,16 @@ export function handleScreenSharingError(
         let titleKey;
 
         if (error.name === JitsiTrackErrors.PERMISSION_DENIED) {
+            const msg = String(error.message || '').toLowerCase();
+
+            if (msg.includes('system') && isMacOS()) {
+                dispatch(showErrorNotification({
+                    title: 'Screen Recording Permission Required',
+                    description: 'Allow browser Screen & System Audio Recording in macOS System Settings -> Privacy & Security to share windows or displays.'
+                }));
+
+                return;
+            }
             descriptionKey = 'dialog.screenSharingPermissionDeniedError';
             titleKey = 'dialog.screenSharingFailedTitle';
         } else if (error.name === JitsiTrackErrors.CONSTRAINT_FAILED) {

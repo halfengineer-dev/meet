@@ -64,19 +64,20 @@ export default {
     },
 
     titleBarButtonContainer: {
-        borderRadius: 3,
-        height: BaseTheme.spacing[7],
-        marginTop: BaseTheme.spacing[1],
-        marginRight: BaseTheme.spacing[1],
+        alignItems: 'center',
+        borderRadius: 18,
+        height: 36,
+        justifyContent: 'center',
+        marginLeft: 8,
         zIndex: 1,
-        width: BaseTheme.spacing[7]
+        width: 36
     },
 
     titleBarButton: {
         iconStyle: {
-            color: BaseTheme.palette.icon01,
-            padding: 12,
-            fontSize: TITLE_BAR_BUTTON_SIZE
+            color: '#FFFFFF',
+            padding: 8,
+            fontSize: 19
         },
         underlayColor: 'transparent'
     },
@@ -93,28 +94,30 @@ export default {
     },
 
     pipButtonContainer: {
-        '&:not(:empty)': {
-            borderRadius: 3,
-            height: BaseTheme.spacing[7],
-            marginTop: BaseTheme.spacing[1],
-            marginLeft: BaseTheme.spacing[1],
-            zIndex: 1,
-            width: BaseTheme.spacing[7]
-        }
+        alignItems: 'center',
+        borderRadius: 18,
+        height: 36,
+        justifyContent: 'center',
+        marginRight: 4,
+        zIndex: 1,
+        width: 36
     },
 
     pipButton: {
         iconStyle: {
-            color: BaseTheme.palette.icon01,
-            padding: 12,
-            fontSize: TITLE_BAR_BUTTON_SIZE
+            color: '#FFFFFF',
+            padding: 8,
+            fontSize: 19
         },
         underlayColor: 'transparent'
     },
 
     titleBarSafeViewColor: {
         ...titleBarSafeView,
-        backgroundColor: BaseTheme.palette.uiBackground
+        backgroundColor: 'rgba(18, 18, 22, 0.74)',
+        borderBottomWidth: 0.5,
+        borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+        zIndex: 20
     },
 
     titleBarSafeViewTransparent: {
@@ -123,10 +126,10 @@ export default {
 
     titleBarWrapper: {
         alignItems: 'center',
-        flex: 1,
         flexDirection: 'row',
-        height: BaseTheme.spacing[8],
-        justifyContent: 'center'
+        height: 52,
+        justifyContent: 'space-between',
+        paddingHorizontal: 14
     },
 
     alwaysOnTitleBar: {
@@ -167,12 +170,9 @@ export default {
     },
 
     roomNameView: {
-        backgroundColor: 'rgba(0,0,0,0.6)',
-        borderBottomLeftRadius: 3,
-        borderTopLeftRadius: 3,
         flexShrink: 1,
         justifyContent: 'center',
-        paddingHorizontal: 10
+        paddingHorizontal: 6
     },
 
     roomNameWrapper: {
