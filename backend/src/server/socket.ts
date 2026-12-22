@@ -1,6 +1,7 @@
 import { Server as SocketServer, Socket } from 'socket.io';
 import { Server as HttpServer } from 'http';
 import { registerSignalingHandlers } from '../signaling/handler';
+import { registerWhiteboardSocketHandlers } from '../whiteboards/whiteboard-socket';
 import { verifyAccessToken } from '../auth/tokens';
 import { userRepository } from '../db/repositories/user-repository';
 import { meetingRepository } from '../db/repositories/meeting-repository';
@@ -137,6 +138,7 @@ export function createSocketServer(httpServer: HttpServer) {
   });
 
   registerSignalingHandlers(io);
+  registerWhiteboardSocketHandlers(io);
 
   return io;
 }

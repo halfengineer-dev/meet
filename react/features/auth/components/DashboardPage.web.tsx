@@ -13,6 +13,7 @@ import ScheduleConfirmationView from './ScheduleConfirmationView.web';
 import MeetingDetailsView from './MeetingDetailsView.web';
 import EditMeetingView from './EditMeetingView.web';
 import PasscodePromptModal from './PasscodePromptModal.web';
+import { StandaloneWhiteboardsHub } from '../../collab-whiteboard/components/StandaloneWhiteboardsHub';
 
 export default function DashboardPage() {
     const dispatch = useDispatch();
@@ -20,7 +21,7 @@ export default function DashboardPage() {
     const accessToken = useSelector((state: IReduxState) => getAccessToken(state));
     const isAdmin = useSelector((state: IReduxState) => isAdminUser(state));
 
-    const [activeTab, setActiveTab] = useState<'home' | 'meetings' | 'recordings' | 'users' | 'settings' | 'profile'>('home');
+    const [activeTab, setActiveTab] = useState<'home' | 'meetings' | 'whiteboards' | 'recordings' | 'users' | 'settings' | 'profile'>('home');
     const [meetingsSubTab, setMeetingsSubTab] = useState<'upcoming' | 'previous' | 'personal'>('upcoming');
     const [meetingsViewMode, setMeetingsViewMode] = useState<'list' | 'schedule' | 'confirmation' | 'details' | 'edit'>('list');
     const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
@@ -261,6 +262,21 @@ export default function DashboardPage() {
                                 <line x1="3" y1="10" x2="21" y2="10" />
                             </svg>
                             <span>Meetings</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            className={`faceonn-dash-nav-item ${activeTab === 'whiteboards' ? 'active' : ''}`}
+                            onClick={() => {
+                                setActiveTab('whiteboards');
+                                setMeetingsViewMode('list');
+                            }}>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <rect x="3" y="3" width="18" height="14" rx="2" />
+                                <path d="M8 21h8" />
+                                <path d="M12 17v4" />
+                            </svg>
+                            <span>Whiteboards</span>
                         </button>
 
                         <button
@@ -1118,6 +1134,16 @@ export default function DashboardPage() {
                                 </div>
                             </div>
                         </div>
+                    </div>
+                )}
+
+                {/* Tab: Whiteboards */}
+                {activeTab === 'whiteboards' && (
+                    <div className="faceonn-dash-body">
+                        <StandaloneWhiteboardsHub
+                            onOpenBoard={(boardId) => {
+                                window.location.href = `/whiteboard/${boardId}`;
+                            }} />
                     </div>
                 )}
 

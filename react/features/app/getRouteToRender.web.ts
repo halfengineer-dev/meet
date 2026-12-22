@@ -15,6 +15,7 @@ import { isRoomValid } from '../base/conference/functions';
 import { isSupportedBrowser } from '../base/environment/environment';
 import { setJWT } from '../base/jwt/actions';
 import { toState } from '../base/redux/functions';
+import StandaloneWhiteboardPage from '../collab-whiteboard/components/StandaloneWhiteboardPage';
 import Conference from '../conference/components/web/Conference';
 import { getDeepLinkingPage } from '../deep-linking/functions';
 import UnsupportedDesktopBrowser from '../unsupported-browser/components/UnsupportedDesktopBrowser';
@@ -117,6 +118,21 @@ export async function _getRouteToRender(stateful: IStateful, dispatch?: IStore['
         const route = _getEmptyRoute();
 
         route.component = AdminControlCenter;
+
+        return route;
+    }
+
+    // 4c. Standalone Collaborative Whiteboard routes: /whiteboards and /whiteboard/:id
+    if (pathname === '/whiteboards' || pathname.startsWith('/whiteboard/')) {
+        if (!isUserAuth) {
+            return {
+                component: undefined,
+                href: `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`
+            };
+        }
+        const route = _getEmptyRoute();
+
+        route.component = StandaloneWhiteboardPage;
 
         return route;
     }

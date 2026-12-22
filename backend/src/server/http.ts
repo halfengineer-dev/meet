@@ -6,6 +6,7 @@ import { adminRouter } from '../routes/admin-routes';
 import { meetingRouter } from '../routes/meeting-routes';
 import { notificationRouter } from '../routes/notification-routes';
 import { supportRouter } from '../routes/support-routes';
+import { whiteboardRouter } from '../routes/whiteboard-routes';
 import { apiMetricsMiddleware } from '../middleware/api-metrics';
 
 export function createHttpServer() {
@@ -48,6 +49,7 @@ export function createHttpServer() {
   app.use('/api/meetings', meetingRouter);
   app.use('/api/notifications', notificationRouter);
   app.use('/api/support', supportRouter);
+  app.use('/api/whiteboards', whiteboardRouter);
 
   // 404 handler for API routes
   app.use('/api', (req, res) => {

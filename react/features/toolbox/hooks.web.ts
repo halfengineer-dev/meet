@@ -17,6 +17,7 @@ import { isInBreakoutRoom } from '../breakout-rooms/functions';
 import { toggleChat } from '../chat/actions.web';
 import { isChatDisabled } from '../chat/functions';
 import { useChatButton } from '../chat/hooks.web';
+import { useCollabWhiteboardButton } from '../collab-whiteboard/hooks.web';
 import { useCustomPanelButton } from '../custom-panel/hooks.web';
 import { useEmbedButton } from '../embed-meeting/hooks';
 import { useEtherpadButton } from '../etherpad/hooks';
@@ -65,7 +66,6 @@ import { useTileViewButton } from '../video-layout/hooks';
 import VideoQualityButton from '../video-quality/components/VideoQualityButton.web';
 import VideoQualityDialog from '../video-quality/components/VideoQualityDialog.web';
 import { useVirtualBackgroundButton } from '../virtual-background/hooks';
-import { useWhiteboardButton } from '../whiteboard/hooks';
 
 import { setFullScreen } from './actions.web';
 import DownloadButton from './components/DownloadButton';
@@ -305,7 +305,7 @@ export function useToolboxButtons(
     const linktosalesforce = useLinkToSalesforceButton();
     const shareaudio = useShareAudioButton();
     const shareVideo = useSharedVideoButton();
-    const whiteboard = useWhiteboardButton();
+    const whiteboard = useCollabWhiteboardButton();
     const etherpad = useEtherpadButton();
     const virtualBackground = useVirtualBackgroundButton();
     const speakerStats = useSpeakerStatsButton();

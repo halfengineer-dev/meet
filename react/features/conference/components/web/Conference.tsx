@@ -15,6 +15,7 @@ import { setColorAlpha } from '../../../base/util/helpers';
 import { openChatTab } from '../../../chat/actions.web';
 import Chat from '../../../chat/components/web/Chat';
 import { ChatTabs } from '../../../chat/constants';
+import { MeetingWhiteboardOverlay } from '../../../collab-whiteboard/components/MeetingWhiteboardOverlay';
 import CustomPanel from '../../../custom-panel/components/web/CustomPanel';
 import { isFileUploadingEnabled, processFiles } from '../../../file-sharing/functions.any';
 import MainFilmstrip from '../../../filmstrip/components/web/MainFilmstrip';
@@ -342,6 +343,7 @@ class Conference extends AbstractConference<IProps, any> {
                 <ParticipantsPane />
                 <CustomPanel />
                 <ReactionAnimations />
+                <MeetingWhiteboardOverlay />
             </div>
         );
     }

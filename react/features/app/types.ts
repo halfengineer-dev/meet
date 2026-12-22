@@ -3,6 +3,7 @@ import { ThunkDispatch } from 'redux-thunk';
 
 import { IAnalyticsState } from '../analytics/reducer';
 import { IAudioTranslationState } from '../audio-translation/reducer';
+import { IAuthState } from '../auth/types';
 import { IAuthenticationState } from '../authentication/reducer';
 import { IAVModerationState } from '../av-moderation/reducer';
 import { IAppState } from '../base/app/reducer';
@@ -32,6 +33,7 @@ import { IUserInteractionState } from '../base/user-interaction/reducer';
 import { IBreakoutRoomsState } from '../breakout-rooms/reducer';
 import { ICalendarSyncState } from '../calendar-sync/reducer';
 import { IChatState } from '../chat/reducer';
+import { ICollabWhiteboardState } from '../collab-whiteboard/types';
 import { ICustomPanelState } from '../custom-panel/reducer';
 import { IDeepLinkingState } from '../deep-linking/reducer';
 import { IDevicePermissionsState } from '../device-permissions/reducer';
@@ -49,7 +51,6 @@ import { IGoogleApiState } from '../google-api/reducer';
 import { IInviteState } from '../invite/reducer';
 import { IJaaSState } from '../jaas/reducer';
 import { IKeyboardShortcutsState } from '../keyboard-shortcuts/types';
-import { IAuthState } from '../auth/types';
 import { ILargeVideoState } from '../large-video/reducer';
 import { ILobbyState } from '../lobby/reducer';
 import { IMobileAudioModeState } from '../mobile/audio-mode/reducer';
@@ -75,9 +76,9 @@ import { IScreenAnnotationState } from '../screen-annotation/types';
 import { IScreenShareState } from '../screen-share/reducer';
 import { IScreenshotCaptureState } from '../screenshot-capture/reducer';
 import { IShareRoomState } from '../share-room/reducer';
-import { ISharedVideoState } from '../shared-video/reducer';
 import { ISharedBrowserState } from '../shared-browser/reducer';
 import { ISharedPdfState } from '../shared-pdf/reducer';
+import { ISharedVideoState } from '../shared-video/reducer';
 import { ISpeakerStatsState } from '../speaker-stats/reducer';
 import { ISubtitlesState } from '../subtitles/reducer';
 import { ITalkWhileMutedState } from '../talk-while-muted/reducer';
@@ -91,6 +92,7 @@ import { IVirtualBackground } from '../virtual-background/reducer';
 import { IVisitorsState } from '../visitors/reducer';
 import { IWebHid } from '../web-hid/reducer';
 import { IWhiteboardState } from '../whiteboard/reducer';
+import { ICollabWhiteboardState } from '../collab-whiteboard/types';
 
 export interface IStore {
     dispatch: ThunkDispatch<IReduxState, void, AnyAction>;
@@ -99,8 +101,8 @@ export interface IStore {
 
 export interface IReduxState {
     'features/analytics': IAnalyticsState;
-    'features/auth': IAuthState;
     'features/audio-translation': IAudioTranslationState;
+    'features/auth': IAuthState;
     'features/authentication': IAuthenticationState;
     'features/av-moderation': IAVModerationState;
     'features/base/app': IAppState;
@@ -132,6 +134,7 @@ export interface IReduxState {
     'features/calendar-sync': ICalendarSyncState;
     'features/call-integration': ICallIntegrationState;
     'features/chat': IChatState;
+    'features/collab-whiteboard': ICollabWhiteboardState;
     'features/custom-panel': ICustomPanelState;
     'features/deep-linking': IDeepLinkingState;
     'features/device-permissions': IDevicePermissionsState;
@@ -141,7 +144,6 @@ export interface IReduxState {
     'features/etherpad': IEtherpadState;
     'features/face-landmarks': IFaceLandmarksState;
     'features/feedback': IFeedbackState;
-    'features/file-sharing': IFileSharingState;
     'features/filmstrip': IFilmstripState;
     'features/follow-me': IFollowMeState;
     'features/gifs': IGifsState;
@@ -192,6 +194,8 @@ export interface IReduxState {
     'features/visitors': IVisitorsState;
     'features/web-hid': IWebHid;
     'features/whiteboard': IWhiteboardState;
+    'features/file-sharing': IFileSharingState;
+    'features/collab-whiteboard': ICollabWhiteboardState;
 }
 
 export interface IReloadNowOptions {
