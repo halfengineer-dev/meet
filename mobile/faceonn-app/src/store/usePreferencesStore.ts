@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { syncLayoutDirection } from '@/i18n/rtl';
+import { syncLayoutDirection } from '@/i18n';
 import { preferencesStorage } from '@/storage/preferencesStorage';
 import { ThemePreference } from '@/theme/themes';
 

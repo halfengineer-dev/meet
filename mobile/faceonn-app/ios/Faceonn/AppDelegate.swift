@@ -19,6 +19,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     let explicitRtl = defaults.bool(forKey: "FaceonnExplicitRTL")
     defaults.set(explicitRtl, forKey: "RCTI18nUtil_allowRTL")
     defaults.set(explicitRtl, forKey: "RCTI18nUtil_forceRTL")
+    defaults.set(explicitRtl, forKey: "RCTI18nUtil_makeRTLFlipLeftAndRightStyles")
     defaults.synchronize()
 
     let delegate = ReactNativeDelegate()
