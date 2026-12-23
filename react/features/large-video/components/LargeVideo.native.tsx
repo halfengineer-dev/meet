@@ -1,4 +1,5 @@
 import React, { PureComponent } from 'react';
+import { Platform } from 'react-native';
 import { connect } from 'react-redux';
 
 import { IReduxState, IStore } from '../../app/types';
@@ -7,6 +8,7 @@ import { getParticipantById, isLocalScreenshareParticipant } from '../../base/pa
 import { getVideoTrackByParticipant, isLocalVideoTrackDesktop } from '../../base/tracks/functions.native';
 import { useTrackStreamingStatus } from '../../base/tracks/hooks.any';
 import { ITrack } from '../../base/tracks/types';
+import { setPictureInPictureAspectRatio } from '../../mobile/picture-in-picture/functions';
 
 import { AVATAR_SIZE } from './styles';
 
@@ -115,6 +117,47 @@ class LargeVideo extends PureComponent<IProps, IState> {
 
         return DEFAULT_STATE;
 
+    }
+
+    /**
+     * Synchronizes Android PiP aspect ratio on mount.
+     *
+     * @inheritdoc
+     */
+    override componentDidMount() {
+        this._syncPipAspectRatio();
+    }
+
+    /**
+     * Updates Android PiP aspect ratio when active stage track or viewport changes.
+     *
+     * @inheritdoc
+     */
+    override componentDidUpdate(prevProps: IProps) {
+        if (prevProps._videoTrack !== this.props._videoTrack
+            || prevProps._width !== this.props._width
+            || prevProps._height !== this.props._height) {
+            this._syncPipAspectRatio();
+        }
+    }
+
+    /**
+     * Reports the active stage video aspect ratio to native Android PiP.
+     *
+     * @private
+     * @returns {void}
+     */
+    _syncPipAspectRatio() {
+        if (Platform.OS !== 'android') {
+            return;
+        }
+
+        const { _height, _videoTrack, _width } = this.props;
+        const settings = _videoTrack?.jitsiTrack?.track?.getSettings?.();
+        const width = settings?.width || (_videoTrack?.videoType === 'desktop' ? 16 : _width);
+        const height = settings?.height || (_videoTrack?.videoType === 'desktop' ? 9 : _height);
+
+        setPictureInPictureAspectRatio(width, height);
     }
 
     /**

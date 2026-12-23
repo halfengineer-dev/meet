@@ -103,6 +103,11 @@ function onWakeLockReleased() {
 
 function onVisibilityChange() {
     logger.debug(`Page visibility changed to: ${document.visibilityState}`);
+
+    if (document.visibilityState === 'visible') {
+        handleVisibilityChange();
+        requestWakeLock();
+    }
 }
 
 function onPageHide(e: PageTransitionEvent) {
@@ -111,6 +116,11 @@ function onPageHide(e: PageTransitionEvent) {
 
 function onPageShow(e: PageTransitionEvent) {
     logger.debug(`Page shown, persisted (BFCache restore): ${e.persisted}`);
+
+    if (e.persisted || document.visibilityState === 'visible') {
+        handleVisibilityChange();
+        requestWakeLock();
+    }
 }
 
 MiddlewareRegistry.register(store => next => action => {

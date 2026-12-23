@@ -15,16 +15,20 @@
  */
 package org.jitsi.meet.sdk;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.Service;
 
 import android.content.Context;
 import android.content.Intent;
 
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 
 import android.os.Build;
 import android.os.IBinder;
+
+import androidx.core.content.ContextCompat;
 
 import org.jitsi.meet.sdk.log.JitsiMeetLogger;
 
@@ -83,7 +87,15 @@ public class JMOngoingConferenceService extends Service {
                 JitsiMeetLogger.i(TAG + " Starting service in foreground with notification");
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+                    boolean hasRecordAudio = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED;
+                    int serviceTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
+                    if (hasRecordAudio) {
+                        serviceTypes |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+                    }
+                    startForeground(NOTIFICATION_ID, notification, serviceTypes);
                 } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
                     startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
                 } else {

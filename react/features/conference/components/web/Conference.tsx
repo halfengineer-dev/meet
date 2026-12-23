@@ -216,8 +216,8 @@ class Conference extends AbstractConference<IProps, any> {
     }
 
     /**
-     * Disconnect from the conference when component will be
-     * unmounted.
+     * Unbinds UI events on unmount. Only disconnects the conference when the room
+     * was actually exited or left so transient UI remounts never drop a live call.
      *
      * @inheritdoc
      */
@@ -227,7 +227,12 @@ class Conference extends AbstractConference<IProps, any> {
         FULL_SCREEN_EVENTS.forEach(name =>
             document.removeEventListener(name, this._onFullScreenChange));
 
-        APP.conference.isJoined() && this.props.dispatch(hangup());
+        const conferenceState = APP.store?.getState?.()['features/base/conference'];
+        const shouldHangupOnUnmount = !conferenceState?.room || Boolean(conferenceState?.leaving);
+
+        if (APP.conference.isJoined() && shouldHangupOnUnmount) {
+            this.props.dispatch(hangup());
+        }
     }
 
     /**

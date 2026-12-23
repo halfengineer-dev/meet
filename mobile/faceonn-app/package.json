@@ -10,7 +10,7 @@
     "start": "react-native start",
     "test": "jest",
     "prepare-sdk": "cd ../../react-native-sdk && node prepare_sdk.js",
-    "postinstall": "npm run prepare-sdk"
+    "postinstall": "node ../../node_modules/patch-package/index.js --patch-dir patches && npm run prepare-sdk"
   },
   "dependencies": {
     "@braintree/sanitize-url": "7.0.0",

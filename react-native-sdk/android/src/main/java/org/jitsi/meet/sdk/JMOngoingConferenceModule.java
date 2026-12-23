@@ -56,16 +56,14 @@ class JMOngoingConferenceModule extends ReactContextBaseJavaModule {
         boolean hasNotif = ContextCompat.checkSelfPermission(context, POST_NOTIFICATIONS)
             == PackageManager.PERMISSION_GRANTED;
 
-        // Always start the foreground service immediately if audio is already granted
-        // so backgrounding or MediaProjection never loses the call, even if notifications
-        // were denied by the user.
-        if (hasAudio && hasNotif) {
-            JMOngoingConferenceService.launch(context);
-            return;
-        }
+        // Always start the foreground service immediately on call join so Android
+        // keeps media playback / session alive during backgrounding, even if audio or
+        // notification permissions are pending; relaunch once permissions complete to
+        // add MICROPHONE FGS capability when RECORD_AUDIO is granted.
+        JMOngoingConferenceService.launch(context);
 
-        if (hasAudio) {
-            JMOngoingConferenceService.launch(context);
+        if (hasAudio && hasNotif) {
+            return;
         }
 
         Activity currentActivity = getCurrentActivity();

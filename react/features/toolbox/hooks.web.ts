@@ -6,7 +6,7 @@ import { sendAnalytics } from '../analytics/functions';
 import { IReduxState } from '../app/types';
 import { useAudioTranslationButton } from '../audio-translation/hooks.web';
 import { toggleDialog } from '../base/dialog/actions';
-import { isIosMobileBrowser, isIpadMobileBrowser } from '../base/environment/utils';
+import { isIosMobileBrowser, isIpadMobileBrowser, isMobileBrowser } from '../base/environment/utils';
 import { HELP_BUTTON_ENABLED } from '../base/flags/constants';
 import { getFeatureFlag } from '../base/flags/functions';
 import JitsiMeetJS from '../base/lib-jitsi-meet';
@@ -194,7 +194,7 @@ function useToggleCameraButton() {
  *  @returns {Object | undefined}
  */
 function getDesktopSharingButton() {
-    if (JitsiMeetJS.isDesktopSharingEnabled()) {
+    if (JitsiMeetJS.isDesktopSharingEnabled() || isMobileBrowser()) {
         return desktop;
     }
 }

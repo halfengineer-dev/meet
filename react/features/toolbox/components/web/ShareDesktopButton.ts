@@ -3,12 +3,13 @@ import { connect } from 'react-redux';
 import { createToolbarEvent } from '../../../analytics/AnalyticsEvents';
 import { sendAnalytics } from '../../../analytics/functions';
 import { IReduxState } from '../../../app/types';
+import { isMobileBrowser } from '../../../base/environment/utils';
 import { translate } from '../../../base/i18n/functions';
 import { IconScreenshare } from '../../../base/icons/svg';
 import JitsiMeetJS from '../../../base/lib-jitsi-meet/_';
 import AbstractButton, { IProps as AbstractButtonProps } from '../../../base/toolbox/components/AbstractButton';
 import { startScreenShareFlow } from '../../../screen-share/actions.web';
-import { isScreenVideoShared } from '../../../screen-share/functions';
+import { getBrowserScreenShareCapability, isScreenVideoShared } from '../../../screen-share/functions';
 import { closeOverflowMenuIfOpen } from '../../actions.web';
 import { isDesktopShareButtonDisabled } from '../../functions.web';
 
@@ -101,15 +102,15 @@ class ShareDesktopButton extends AbstractButton<IProps> {
  * @returns {Object}
  */
 const mapStateToProps = (state: IReduxState) => {
-    // Disable the screen-share button if the video sender limit is reached and there is no video or media share in
-    // progress.
+    const capability = getBrowserScreenShareCapability();
+    const canOfferAction = capability.canCapture || isMobileBrowser();
     const desktopSharingEnabled
-        = JitsiMeetJS.isDesktopSharingEnabled() && !isDesktopShareButtonDisabled(state);
+        = canOfferAction && !isDesktopShareButtonDisabled(state);
 
     return {
         _desktopSharingEnabled: desktopSharingEnabled,
         _screensharing: isScreenVideoShared(state),
-        visible: JitsiMeetJS.isDesktopSharingEnabled()
+        visible: JitsiMeetJS.isDesktopSharingEnabled() || isMobileBrowser()
     };
 };
 

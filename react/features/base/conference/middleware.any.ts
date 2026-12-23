@@ -87,7 +87,8 @@ import {
     _removeLocalTracksFromConference,
     forEachConference,
     getCurrentConference,
-    restoreConferenceOptions
+    restoreConferenceOptions,
+    shouldIgnorePageUnloadEvent
 } from './functions';
 import logger from './logger';
 import { IConferenceMetadata } from './reducer';
@@ -415,6 +416,9 @@ function _conferenceJoined({ dispatch, getState }: IStore, next: Function, actio
     // that should cover the described use case as part of the effort to
     // implement the conferenceWillLeave action for web.
     beforeUnloadHandler = (e?: any) => {
+        if (shouldIgnorePageUnloadEvent(e)) {
+            return;
+        }
         if (LocalRecordingManager.isRecordingLocally()) {
             dispatch(stopLocalVideoRecording());
             if (e) {

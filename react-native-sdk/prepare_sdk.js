@@ -180,10 +180,12 @@ fs.copyFileSync(
     `${androidSourcePath}/LogBridgeModule.java`,
     `${androidTargetPath}/LogBridgeModule.java`
 );
-fs.copyFileSync(
-    `${androidSourcePath}/PictureInPictureModule.java`,
-    `${androidTargetPath}/PictureInPictureModule.java`
-);
+if (!fs.existsSync(`${androidTargetPath}/PictureInPictureModule.java`)) {
+    fs.copyFileSync(
+        `${androidSourcePath}/PictureInPictureModule.java`,
+        `${androidTargetPath}/PictureInPictureModule.java`
+    );
+}
 fs.copyFileSync(
     `${androidSourcePath}/ProximityModule.java`,
     `${androidTargetPath}/ProximityModule.java`

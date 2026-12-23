@@ -48,3 +48,22 @@ export function setAutoPipEnabled(autoEnabled: boolean) {
         PictureInPicture.setAutoEnterEnabled(autoEnabled);
     }
 }
+
+/**
+ * Updates the native Android PiP aspect ratio to match the active stage video track.
+ *
+ * @param {number} [width] - Video width in pixels.
+ * @param {number} [height] - Video height in pixels.
+ * @returns {void}
+ */
+export function setPictureInPictureAspectRatio(width?: number, height?: number) {
+    if (Platform.OS !== 'android') {
+        return;
+    }
+
+    const { PictureInPicture } = NativeModules;
+
+    if (PictureInPicture?.setAspectRatio) {
+        PictureInPicture.setAspectRatio(width || 0, height || 0);
+    }
+}

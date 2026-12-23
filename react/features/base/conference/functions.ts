@@ -701,3 +701,5 @@ export function _sendReadyToClose(dispatch: Function) {
 
     send();
 }
+
+export { shouldIgnorePageUnloadEvent } from './unload';

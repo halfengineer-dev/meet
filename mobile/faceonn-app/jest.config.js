@@ -1,6 +1,14 @@
 module.exports = {
   preset: '@react-native/jest-preset',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  modulePathIgnorePatterns: [
+    '<rootDir>/android/.gradle',
+    '<rootDir>/android/build',
+    '<rootDir>/android/app/build',
+    '<rootDir>/ios/build',
+    '<rootDir>/ios/Pods',
+    '/android/build/',
+  ],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },

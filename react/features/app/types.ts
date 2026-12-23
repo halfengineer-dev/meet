@@ -92,7 +92,6 @@ import { IVirtualBackground } from '../virtual-background/reducer';
 import { IVisitorsState } from '../visitors/reducer';
 import { IWebHid } from '../web-hid/reducer';
 import { IWhiteboardState } from '../whiteboard/reducer';
-import { ICollabWhiteboardState } from '../collab-whiteboard/types';
 
 export interface IStore {
     dispatch: ThunkDispatch<IReduxState, void, AnyAction>;
@@ -144,6 +143,7 @@ export interface IReduxState {
     'features/etherpad': IEtherpadState;
     'features/face-landmarks': IFaceLandmarksState;
     'features/feedback': IFeedbackState;
+    'features/file-sharing': IFileSharingState;
     'features/filmstrip': IFilmstripState;
     'features/follow-me': IFollowMeState;
     'features/gifs': IGifsState;
@@ -176,9 +176,9 @@ export interface IReduxState {
     'features/screenshot-capture': IScreenshotCaptureState;
     'features/settings': ISettingsState;
     'features/share-room': IShareRoomState;
-    'features/shared-video': ISharedVideoState;
     'features/shared-browser': ISharedBrowserState;
     'features/shared-pdf': ISharedPdfState;
+    'features/shared-video': ISharedVideoState;
     'features/speaker-stats': ISpeakerStatsState;
     'features/subtitles': ISubtitlesState;
     'features/talk-while-muted': ITalkWhileMutedState;
@@ -194,8 +194,6 @@ export interface IReduxState {
     'features/visitors': IVisitorsState;
     'features/web-hid': IWebHid;
     'features/whiteboard': IWhiteboardState;
-    'features/file-sharing': IFileSharingState;
-    'features/collab-whiteboard': ICollabWhiteboardState;
 }
 
 export interface IReloadNowOptions {

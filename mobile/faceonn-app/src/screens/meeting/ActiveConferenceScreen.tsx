@@ -6,6 +6,7 @@ import {
   BackHandler,
   DeviceEventEmitter,
   Modal,
+  NativeEventEmitter,
   NativeModules,
   Platform,
   Pressable,
@@ -144,6 +145,35 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
       actionSub.remove();
     };
   }, [autoPipEnabled, liveAudioMuted, setPipState]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !NativeModules.RNPipEventEmitter) {
+      return;
+    }
+
+    const emitter = new NativeEventEmitter(NativeModules.RNPipEventEmitter);
+    const eventName =
+      NativeModules.RNPipEventEmitter.PIP_STATE_CHANGED ||
+      'org.jitsi.meet:features/pip#stateChanged';
+
+    const sub = emitter.addListener(
+      eventName,
+      (evt?: { state?: string; error?: string }) => {
+        if (evt?.state === 'active') {
+          setPipState('active', null);
+        } else if (evt?.state === 'failed') {
+          setPipState(
+            autoPipEnabled ? 'available' : 'disabled',
+            evt.error || 'Picture-in-Picture could not start.',
+          );
+        } else if (evt?.state === 'exiting') {
+          setPipState(autoPipEnabled ? 'available' : 'disabled', null);
+        }
+      },
+    );
+
+    return () => sub.remove();
+  }, [autoPipEnabled, setPipState]);
 
   useEffect(() => {
     Animated.timing(chromeOpacity, {
@@ -469,7 +499,7 @@ export function ActiveConferenceScreen({ navigation, route }: Props) {
         }}
       />
 
-      {!isConnected ? (
+      {!isInPipMode && !isConnected ? (
         <View
           style={[
             styles.reconnectPill,

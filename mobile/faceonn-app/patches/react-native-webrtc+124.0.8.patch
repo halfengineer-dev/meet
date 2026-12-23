@@ -1,0 +1,121 @@
+diff --git a/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/MediaProjectionNotification.java b/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/MediaProjectionNotification.java
+index e09aa00..f8a159f 100644
+--- a/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/MediaProjectionNotification.java
++++ b/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/MediaProjectionNotification.java
+@@ -52,6 +52,14 @@ class MediaProjectionNotification {
+     static Notification buildMediaProjectionNotification(Context context) {
+         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, ONGOING_CONFERENCE_CHANNEL_ID);
+ 
++        int smallIconResId = context.getResources().getIdentifier(
++                "ic_notification", "drawable", context.getPackageName());
++        if (smallIconResId == 0) {
++            smallIconResId = context.getApplicationInfo().icon != 0
++                ? context.getApplicationInfo().icon
++                : android.R.drawable.ic_menu_share;
++        }
++
+         builder.setCategory(NotificationCompat.CATEGORY_CALL)
+                 .setContentTitle(context.getString(R.string.media_projection_notification_title))
+                 .setContentText(context.getString(R.string.media_projection_notification_text))
+@@ -61,8 +69,7 @@ class MediaProjectionNotification {
+                 .setAutoCancel(true)
+                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                 .setOnlyAlertOnce(true)
+-                .setSmallIcon(
+-                        context.getResources().getIdentifier("ic_notification", "drawable", context.getPackageName()))
++                .setSmallIcon(smallIconResId)
+                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
+ 
+         return builder.build();
+diff --git a/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/MediaProjectionService.java b/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/MediaProjectionService.java
+index 60e547b..6c364b7 100644
+--- a/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/MediaProjectionService.java
++++ b/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/MediaProjectionService.java
+@@ -83,19 +83,31 @@ public class MediaProjectionService extends Service {
+ 
+     @Override
+     public int onStartCommand(Intent intent, int flags, int startId) {
+-        Notification notification = MediaProjectionNotification.buildMediaProjectionNotification(this);
++        try {
++            MediaProjectionNotification.createNotificationChannel(this);
++            Notification notification = MediaProjectionNotification.buildMediaProjectionNotification(this);
+ 
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+-        } else {
+-            startForeground(NOTIFICATION_ID, notification);
+-        }
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
++                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
++            } else {
++                startForeground(NOTIFICATION_ID, notification);
++            }
+ 
+-        CompletableFuture<Void> fut = startFuture;
++            CompletableFuture<Void> fut = startFuture;
+ 
+-        if (fut != null) {
+-            startFuture = null;
+-            fut.complete(null);
++            if (fut != null) {
++                startFuture = null;
++                fut.complete(null);
++            }
++        } catch (RuntimeException e) {
++            Log.e(TAG, "Failed to start MediaProjection foreground service", e);
++            CompletableFuture<Void> fut = startFuture;
++
++            if (fut != null) {
++                startFuture = null;
++                fut.completeExceptionally(e);
++            }
++            stopSelf();
+         }
+ 
+         return START_NOT_STICKY;
+diff --git a/node_modules/react-native-webrtc/ios/RCTWebRTC/PIPController.m b/node_modules/react-native-webrtc/ios/RCTWebRTC/PIPController.m
+index 5137c71..48c47ae 100644
+--- a/node_modules/react-native-webrtc/ios/RCTWebRTC/PIPController.m
++++ b/node_modules/react-native-webrtc/ios/RCTWebRTC/PIPController.m
+@@ -158,7 +158,7 @@ - (void)stopPIP {
+ - (void)dealloc {
+     [_videoTrack removeRenderer:_sampleView];
+     [_pipController removeObserver:self forKeyPath:@"pictureInPictureActive"];
+-    [[NSNotificationCenter defaultCenter] removeObserver:self name:UIApplicationDidBecomeActiveNotification object:nil];
++    [[NSNotificationCenter defaultCenter] removeObserver:self name:UIApplicationWillEnterForegroundNotification object:nil];
+ }
+ 
+ @end
+@@ -183,6 +183,9 @@ - (void)pictureInPictureControllerWillStartPictureInPicture:(AVPictureInPictureC
+  */
+ - (void)pictureInPictureControllerDidStartPictureInPicture:(AVPictureInPictureController *)pictureInPictureController {
+     NSLog(@"%@", NSStringFromSelector(_cmd));  // Objective-C
++    [[NSNotificationCenter defaultCenter] postNotificationName:@"RTCPIPControllerStateChanged"
++                                                        object:nil
++                                                      userInfo:@{ @"state": @"active" }];
+ }
+ 
+ /*!
+@@ -196,6 +199,12 @@ - (void)pictureInPictureControllerDidStartPictureInPicture:(AVPictureInPictureCo
+ - (void)pictureInPictureController:(AVPictureInPictureController *)pictureInPictureController
+     failedToStartPictureInPictureWithError:(NSError *)error {
+     NSLog(@"%@: %@", NSStringFromSelector(_cmd), [error localizedDescription]);  // Objective-C
++    [[NSNotificationCenter defaultCenter] postNotificationName:@"RTCPIPControllerStateChanged"
++                                                        object:nil
++                                                      userInfo:@{
++                                                          @"state": @"failed",
++                                                          @"error": error.localizedDescription ?: @"Picture-in-Picture failed"
++                                                      }];
+ }
+ 
+ /*!
+@@ -216,6 +225,9 @@ - (void)pictureInPictureControllerWillStopPictureInPicture:(AVPictureInPictureCo
+  */
+ - (void)pictureInPictureControllerDidStopPictureInPicture:(AVPictureInPictureController *)pictureInPictureController {
+     NSLog(@"%@", NSStringFromSelector(_cmd));  // Objective-C
++    [[NSNotificationCenter defaultCenter] postNotificationName:@"RTCPIPControllerStateChanged"
++                                                        object:nil
++                                                      userInfo:@{ @"state": @"exiting" }];
+ }
+ 
+ /*!

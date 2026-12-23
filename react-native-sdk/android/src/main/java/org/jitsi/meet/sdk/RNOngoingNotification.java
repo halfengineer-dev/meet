@@ -88,6 +88,14 @@ class RNOngoingNotification {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, RN_ONGOING_CONFERENCE_CHANNEL_ID);
 
+        int smallIconResId = context.getResources().getIdentifier(
+            "ic_notification", "drawable", context.getPackageName());
+        if (smallIconResId == 0) {
+            smallIconResId = context.getApplicationInfo().icon != 0
+                ? context.getApplicationInfo().icon
+                : android.R.drawable.stat_sys_phone_call;
+        }
+
         builder
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setContentTitle(context.getString(R.string.ongoing_notification_title))
@@ -99,7 +107,7 @@ class RNOngoingNotification {
             .setAutoCancel(false)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
-            .setSmallIcon(context.getResources().getIdentifier("ic_notification", "drawable", context.getPackageName()))
+            .setSmallIcon(smallIconResId)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(pendingIntent);
 

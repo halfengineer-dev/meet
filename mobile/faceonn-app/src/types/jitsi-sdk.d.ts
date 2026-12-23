@@ -16,6 +16,15 @@ declare module '@jitsi/react-native-sdk' {
     onParticipantLeft?: (payload: { id?: string }) => void;
     onReadyToClose?: () => void;
     onScreenShareToggled?: (payload: { sharing: boolean }) => void;
+    onScreenShareStateChanged?: (payload: {
+      state: 'idle' | 'permission_requested' | 'starting' | 'active' | 'stopping' | 'failed';
+      error?: string | null;
+    }) => void;
+    onPipStateChanged?: (payload: {
+      state: 'unsupported' | 'disabled' | 'available' | 'entering' | 'active' | 'exiting';
+      error?: string | null;
+    }) => void;
+    onToolboxVisibilityChanged?: (payload: { visible: boolean }) => void;
   }
 
   export interface JitsiUserInfo {

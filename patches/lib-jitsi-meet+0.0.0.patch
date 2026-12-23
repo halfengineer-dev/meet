@@ -1,0 +1,14 @@
+diff --git a/node_modules/lib-jitsi-meet/dist/esm/modules/xmpp/xmpp.js b/node_modules/lib-jitsi-meet/dist/esm/modules/xmpp/xmpp.js
+index 2a2f145..5bca7ca 100644
+--- a/node_modules/lib-jitsi-meet/dist/esm/modules/xmpp/xmpp.js
++++ b/node_modules/lib-jitsi-meet/dist/esm/modules/xmpp/xmpp.js
+@@ -228,6 +228,9 @@ export default class XMPP extends Listenable {
+         // participant stays in the MUC as a ghost until the stream management session times out.
+         const events = `${this.options.disableBeforeUnloadHandlers ? '' : 'beforeunload '}pagehide`;
+         this._unloadHandler = (ev) => {
++            if (ev?.type === 'pagehide' && ev?.persisted) {
++                return;
++            }
+             // type-checking added as disconnect returns Promise<void> | boolean
+             const result = this.disconnect(ev);
+             if (result instanceof Promise) {

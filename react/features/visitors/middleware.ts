@@ -9,6 +9,7 @@ import {
     ENDPOINT_MESSAGE_RECEIVED,
     UPDATE_CONFERENCE_METADATA
 } from '../base/conference/actionTypes';
+import { shouldIgnorePageUnloadEvent } from '../base/conference/functions';
 import { IConferenceMetadata } from '../base/conference/reducer';
 import { getPageUnloadEventName } from '../base/config/functions.any';
 import { CONNECTION_FAILED } from '../base/connection/actionTypes';
@@ -186,7 +187,10 @@ MiddlewareRegistry.register(({ dispatch, getState }) => next => action => {
         const { room } = getState()['features/base/conference'];
         const pageUnloadEventName = getPageUnloadEventName(getState());
         const conferenceJid = `${room}@${hosts?.muc}`;
-        const beforeUnloadHandler = () => {
+        const beforeUnloadHandler = (e?: any) => {
+            if (shouldIgnorePageUnloadEvent(e)) {
+                return;
+            }
             WebsocketClient.getInstance().disconnect();
         };
 

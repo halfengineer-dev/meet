@@ -3,6 +3,8 @@ import { openDialog } from '../base/dialog/actions';
 import { browser } from '../base/lib-jitsi-meet';
 import { shouldHideShareAudioHelper } from '../base/settings/functions.web';
 import { toggleScreensharing } from '../base/tracks/actions.web';
+import { showNotification } from '../notifications/actions';
+import { NOTIFICATION_TIMEOUT_TYPE } from '../notifications/constants';
 
 import {
     SET_SCREENSHARE_TRACKS,
@@ -10,7 +12,7 @@ import {
 } from './actionTypes';
 import ShareAudioDialog from './components/web/ShareAudioDialog';
 import ShareMediaWarningDialog from './components/web/ShareScreenWarningDialog';
-import { isAudioOnlySharing, isScreenVideoShared } from './functions';
+import { getBrowserScreenShareCapability, isAudioOnlySharing, isScreenVideoShared } from './functions';
 
 export * from './actions.any';
 
@@ -97,6 +99,26 @@ export function startScreenShareFlow(enabled: boolean) {
             dispatch(openDialog('ShareMediaWarningDialog', ShareMediaWarningDialog, { _isAudioScreenShareWarning: false }));
 
             return;
+        }
+
+        if (enabled) {
+            const capability = getBrowserScreenShareCapability();
+
+            if (!capability.canCapture) {
+                dispatch(showNotification({
+                    title: capability.explanationTitle,
+                    description: capability.explanationDescription
+                }, NOTIFICATION_TIMEOUT_TYPE.LONG));
+
+                return;
+            }
+
+            if (capability.mode === 'mobile_browser_restricted') {
+                dispatch(showNotification({
+                    title: capability.explanationTitle,
+                    description: capability.explanationDescription
+                }, NOTIFICATION_TIMEOUT_TYPE.MEDIUM));
+            }
         }
 
         dispatch(toggleScreensharing(enabled));
