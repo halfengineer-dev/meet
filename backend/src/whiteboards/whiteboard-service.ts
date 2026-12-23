@@ -69,12 +69,6 @@ export class WhiteboardService {
 
       if (meeting && meeting.series_status !== 'cancelled') {
         const user = await userRepository.findById(userId);
-        const isMeetingOwner = meeting.owner_user_id === userId;
-        const isAltHost = await alternativeHostRepository.isAlternativeHost(meeting.id, userId);
-        if (isMeetingOwner || isAltHost) {
-          return 'editor';
-        }
-
         const participant = await meetingRepository.getParticipant(meeting.id, userId);
         if (participant) {
           return board.default_role;
@@ -88,8 +82,7 @@ export class WhiteboardService {
           }
         }
 
-        // If meeting does not require explicit registration/invite (standard open room link),
-        // any authenticated user who knows the active meeting roomId can collaborate under default_role
+        // Standard open meeting room: authenticated participants follow presenter's board default_role
         if (!meeting.settings.requireAuthentication || !meeting.registration_required) {
           if (meeting.status === 'active') {
             return board.default_role;
@@ -158,7 +151,7 @@ export class WhiteboardService {
       meetingId: resolvedMeetingId,
       roomId: resolvedRoomId,
       accessMode: params.accessMode || (resolvedMeetingId || resolvedRoomId ? 'meeting' : 'private'),
-      defaultRole: params.defaultRole || (resolvedMeetingId || resolvedRoomId ? 'editor' : 'viewer'),
+      defaultRole: params.defaultRole || 'viewer',
       templateId: params.templateId ? sanitizeText(params.templateId, 64) : null,
       initialDocument: doc,
     });
@@ -260,6 +253,9 @@ export class WhiteboardService {
     }
 
     const updated = await whiteboardRepository.updateBoard(boardId, patch);
+    if (updates.defaultRole !== undefined && updated) {
+      await whiteboardRepository.updateNonOwnerMembershipsRole(boardId, updated.owner_id, updates.defaultRole);
+    }
     return updated!;
   }
 

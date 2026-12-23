@@ -180,7 +180,7 @@ class WhiteboardRepository {
       meeting_id: params.meetingId || null,
       room_id: params.roomId ? params.roomId.toLowerCase().trim() : null,
       access_mode: params.accessMode || (params.meetingId || params.roomId ? 'meeting' : 'private'),
-      default_role: params.defaultRole || (params.meetingId || params.roomId ? 'editor' : 'viewer'),
+      default_role: params.defaultRole || 'viewer',
       share_token: shareToken,
       template_id: params.templateId || null,
       object_count: objectCount,
@@ -520,6 +520,40 @@ class WhiteboardRepository {
     };
     this.inMemoryMemberships.set(key, record);
     return { ...record };
+  }
+
+  public async updateNonOwnerMembershipsRole(
+    boardId: string,
+    ownerId: string,
+    nextRole: 'editor' | 'commenter' | 'viewer'
+  ): Promise<void> {
+    const permissions = {
+      canEdit: nextRole === 'editor',
+      canComment: nextRole !== 'viewer',
+      canShare: false,
+      canDelete: false,
+    };
+
+    if (isUsingPostgres()) {
+      const pool = getDatabasePool()!;
+      await pool.query(
+        `UPDATE whiteboard_memberships
+         SET role = $3, permissions = $4
+         WHERE whiteboard_id = $1 AND user_id <> $2`,
+        [boardId, ownerId, nextRole, JSON.stringify(permissions)]
+      );
+      return;
+    }
+
+    for (const [key, membership] of this.inMemoryMemberships.entries()) {
+      if (membership.whiteboard_id === boardId && membership.user_id !== ownerId) {
+        this.inMemoryMemberships.set(key, {
+          ...membership,
+          role: nextRole,
+          permissions,
+        });
+      }
+    }
   }
 
   public async removeMembership(boardId: string, userId: string): Promise<boolean> {

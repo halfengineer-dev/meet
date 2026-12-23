@@ -14,6 +14,7 @@ import {
     WB_SET_MEETING_BOARDS,
     WB_SET_MEMBERS,
     WB_SET_OPEN,
+    WB_SET_ROLE,
     WB_SET_SAVE_STATUS,
     WB_SET_SELECTION,
     WB_SET_SHARED_BOARD,
@@ -42,7 +43,16 @@ export function setWhiteboardOpen(isOpen: boolean) {
     return { type: WB_SET_OPEN, isOpen };
 }
 
-export function setSharedBoard(payload: { boardId: string | null; shareNonce?: string | null; title?: string | null; }) {
+export function setWhiteboardRole(role: WhiteboardRole) {
+    return { type: WB_SET_ROLE, role };
+}
+
+export function setSharedBoard(payload: {
+    boardId: string | null;
+    defaultRole?: WhiteboardRole | null;
+    shareNonce?: string | null;
+    title?: string | null;
+}) {
     return { type: WB_SET_SHARED_BOARD, payload };
 }
 

@@ -69,6 +69,7 @@ interface IWhiteboardWorkspaceProps {
     onCloseMeetingWhiteboard?: () => void;
     onCreateNewBoard?: () => void;
     onSwitchBoard?: (nextBoardId: string) => void;
+    onToggleCollaboration?: (allowEveryone: boolean) => void;
     shareToken?: string | null;
 }
 
@@ -80,6 +81,7 @@ export const WhiteboardWorkspace: React.FC<IWhiteboardWorkspaceProps> = ({
     onCloseMeetingWhiteboard,
     onCreateNewBoard,
     onSwitchBoard,
+    onToggleCollaboration,
     shareToken = null
 }) => {
     const dispatch = useDispatch();
@@ -544,6 +546,27 @@ export const WhiteboardWorkspace: React.FC<IWhiteboardWorkspaceProps> = ({
                             <span className = 'wb-avatar-more'>+{collaborators.length - 5}</span>
                         )}
                     </div>
+
+                    {inMeeting && role === 'owner' && onToggleCollaboration && (
+                        <button
+                            className = { `wb-top-action-btn ${activeBoard?.defaultRole === 'editor' ? 'active' : ''}` }
+                            data-testid = 'wb-collab-mode-toggle'
+                            onClick = { () => onToggleCollaboration(activeBoard?.defaultRole !== 'editor') }
+                            title = { activeBoard?.defaultRole === 'editor'
+                                ? 'Everyone can edit — click to lock to Presenter Only'
+                                : 'Only you can edit — click to allow everyone to collaborate' }
+                            type = 'button'>
+                            <span>{activeBoard?.defaultRole === 'editor' ? '🔓 Everyone Can Edit' : '🔒 Only Me'}</span>
+                        </button>
+                    )}
+
+                    {inMeeting && role !== 'owner' && (
+                        <span
+                            className = 'wb-role-badge'
+                            data-testid = 'wb-participant-role-badge'>
+                            {canEdit ? '✏️ Can Edit' : '👀 View Only'}
+                        </span>
+                    )}
 
                     <button
                         className = { `wb-top-action-btn ${commentsDrawer.open ? 'active' : ''}` }

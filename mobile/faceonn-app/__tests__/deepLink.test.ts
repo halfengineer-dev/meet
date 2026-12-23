@@ -7,6 +7,11 @@ describe('Deep Link and Meeting Input Parser', () => {
       passcode: undefined,
       source: 'url',
     });
+    expect(parseMeetingInput('https://faceonn.com/faceonn-l0g-kon-tl0-38f6fd3c46')).toEqual({
+      roomId: 'l0g-kon-tl0',
+      passcode: undefined,
+      source: 'url',
+    });
     expect(parseMeetingInput('https://meet.faceonn.com/team-sync?passcode=1234')).toEqual({
       roomId: 'team-sync',
       passcode: '1234',

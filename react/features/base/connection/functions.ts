@@ -32,12 +32,17 @@ export function getInviteURL(stateOrGetState: IStateful): string {
 
     const { inviteDomain } = state['features/dynamic-branding'];
     const urlWithoutParams = getURLWithoutParams(locationURL);
+    const activePublicRoomId = (state as any)['features/auth']?.meetingSession?.publicRoomId;
 
     if (inviteDomain) {
         const meetingId
-            = state['features/base/config'].brandingRoomAlias || urlWithoutParams.pathname.replace(/\//, '');
+            = activePublicRoomId || state['features/base/config'].brandingRoomAlias || urlWithoutParams.pathname.replace(/\//, '');
 
         return `${inviteDomain}/${meetingId}`;
+    }
+
+    if (activePublicRoomId) {
+        return `${urlWithoutParams.origin}/${activePublicRoomId}`;
     }
 
     return urlWithoutParams.href;

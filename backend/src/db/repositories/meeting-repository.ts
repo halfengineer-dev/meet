@@ -201,6 +201,8 @@ class MeetingRepository {
 
   public async findByRoomId(roomId: string): Promise<MeetingRecord | null> {
     const normalized = roomId.toLowerCase().trim();
+    const extractedPublicMatch = normalized.match(/^faceonn-([a-z0-9][a-z0-9-]*?)-[0-9a-f]{10}$/i);
+    const extractedPublicId = extractedPublicMatch ? extractedPublicMatch[1] : null;
 
     if (isUsingPostgres()) {
       const pool = getDatabasePool()!;
@@ -208,11 +210,37 @@ class MeetingRepository {
         'SELECT * FROM meetings WHERE room_id = $1 AND deleted_at IS NULL LIMIT 1',
         [normalized]
       );
-      return res.rows[0] ? this.normalizeRecord(res.rows[0]) : null;
+      if (res.rows[0]) {
+        return this.normalizeRecord(res.rows[0]);
+      }
+
+      const sessionRes = await pool.query(
+        `SELECT m.*
+         FROM meeting_sessions s
+         JOIN meetings m ON m.id = s.meeting_id
+         WHERE LOWER(s.jitsi_room_name) = $1 AND m.deleted_at IS NULL
+         ORDER BY s.started_at DESC
+         LIMIT 1`,
+        [normalized]
+      );
+      if (sessionRes.rows[0]) {
+        return this.normalizeRecord(sessionRes.rows[0]);
+      }
+
+      if (extractedPublicId) {
+        const fallbackRes = await pool.query(
+          'SELECT * FROM meetings WHERE room_id = $1 AND deleted_at IS NULL LIMIT 1',
+          [extractedPublicId]
+        );
+        if (fallbackRes.rows[0]) {
+          return this.normalizeRecord(fallbackRes.rows[0]);
+        }
+      }
+      return null;
     }
 
     for (const meeting of this.inMemoryMeetings.values()) {
-      if (meeting.room_id === normalized && !meeting.deleted_at) {
+      if ((meeting.room_id === normalized || (extractedPublicId && meeting.room_id === extractedPublicId)) && !meeting.deleted_at) {
         return { ...meeting };
       }
     }

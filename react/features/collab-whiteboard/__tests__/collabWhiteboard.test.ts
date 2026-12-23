@@ -278,6 +278,45 @@ describe('Faceonn Collaborative Whiteboard Frontend Engine', () => {
 
         expect((store.getState() as any)['features/collab-whiteboard'].document.objects['shared-rect']).toBeTruthy();
 
+        // Presenter sharing defaults non-owners to viewer until presenter unlocks collaboration
+        store.dispatch({
+            type: ENDPOINT_MESSAGE_RECEIVED,
+            participant: { getId: () => 'user-host' },
+            data: {
+                namespace: COLLAB_WHITEBOARD_NAMESPACE,
+                type: 'board:share',
+                boardId: 'board-sync-1',
+                title: 'Synced Board',
+                defaultRole: 'viewer'
+            }
+        });
+        expect((store.getState() as any)['features/collab-whiteboard'].sharedBoardId).toBe('board-sync-1');
+        expect((store.getState() as any)['features/collab-whiteboard'].sharedBoardDefaultRole).toBe('viewer');
+
+        // Presenter toggles collaboration to allow everyone to edit, then closes whiteboard for all
+        store.dispatch({
+            type: ENDPOINT_MESSAGE_RECEIVED,
+            participant: { getId: () => 'user-host' },
+            data: {
+                namespace: COLLAB_WHITEBOARD_NAMESPACE,
+                type: 'board:collab_mode',
+                boardId: 'board-sync-1',
+                defaultRole: 'editor'
+            }
+        });
+        expect((store.getState() as any)['features/collab-whiteboard'].role).toBe('editor');
+
+        store.dispatch({
+            type: ENDPOINT_MESSAGE_RECEIVED,
+            participant: { getId: () => 'user-host' },
+            data: {
+                namespace: COLLAB_WHITEBOARD_NAMESPACE,
+                type: 'board:close',
+                boardId: 'board-sync-1'
+            }
+        });
+        expect((store.getState() as any)['features/collab-whiteboard'].isOpen).toBe(false);
+
         store.dispatch({ type: CONFERENCE_LEFT });
         expect((store.getState() as any)['features/collab-whiteboard'].isOpen).toBe(false);
     });

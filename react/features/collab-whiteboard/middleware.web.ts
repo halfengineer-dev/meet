@@ -12,7 +12,9 @@ import {
     loadWhiteboardSuccess,
     resetCollabWhiteboard,
     setSharedBoard,
-    setWhiteboardOpen
+    setWhiteboardOpen,
+    setWhiteboardRole,
+    updateBoardMeta
 } from './actions';
 import { COLLAB_WHITEBOARD_NAMESPACE } from './constants';
 
@@ -35,6 +37,7 @@ MiddlewareRegistry.register((store: IStore) => (next: Function) => (action: AnyA
                     type: 'board:share',
                     boardId: wbState.activeBoard.id,
                     title: wbState.activeBoard.title,
+                    defaultRole: wbState.activeBoard.defaultRole || 'viewer',
                     shareNonce: wbState.sharedBoardNonce || wbState.activeBoard.id
                 });
             } catch {
@@ -62,23 +65,52 @@ MiddlewareRegistry.register((store: IStore) => (next: Function) => (action: AnyA
         const conference = getCurrentConference(state);
 
         if (data.type === 'board:share' && data.boardId) {
+            const nextDefaultRole = data.defaultRole || 'viewer';
+
             store.dispatch(setSharedBoard({
                 boardId: data.boardId,
                 title: data.title || null,
+                defaultRole: nextDefaultRole,
                 shareNonce: data.shareNonce || `${data.boardId}:${Date.now()}`
             }));
+            if (wbState?.activeBoard?.id === data.boardId && wbState?.role !== 'owner') {
+                store.dispatch(updateBoardMeta({ defaultRole: nextDefaultRole }));
+                store.dispatch(setWhiteboardRole(nextDefaultRole));
+            }
             store.dispatch(setWhiteboardOpen(true));
+        } else if (data.type === 'board:collab_mode' && data.boardId && data.defaultRole) {
+            store.dispatch(setSharedBoard({
+                boardId: data.boardId,
+                title: wbState?.sharedBoardTitle || wbState?.activeBoard?.title || null,
+                defaultRole: data.defaultRole,
+                shareNonce: wbState?.sharedBoardNonce || data.boardId
+            }));
+            if (!wbState?.activeBoard || wbState.activeBoard.id === data.boardId) {
+                store.dispatch(updateBoardMeta({ defaultRole: data.defaultRole }));
+                if (wbState?.role !== 'owner') {
+                    store.dispatch(setWhiteboardRole(data.defaultRole));
+                }
+            }
+        } else if (data.type === 'board:close') {
+            store.dispatch(setSharedBoard({
+                boardId: null,
+                defaultRole: null,
+                shareNonce: null,
+                title: null
+            }));
+            store.dispatch(setWhiteboardOpen(false));
         } else if (data.type === 'wb:ops' && Array.isArray(data.operations)) {
             if (!wbState?.activeBoard || wbState.activeBoard.id === data.boardId) {
                 store.dispatch(applyRemoteOperations(data.operations));
             }
         } else if (data.type === 'snapshot:request' && wbState?.activeBoard && conference && senderId) {
-            // Host / authenticated peer sends current document snapshot to guest joiner
+            // Presenter sends current document snapshot and active collaboration mode to joiner
             try {
                 conference.sendEndpointMessage?.(senderId, {
                     namespace: COLLAB_WHITEBOARD_NAMESPACE,
                     type: 'snapshot:sync',
                     board: wbState.activeBoard,
+                    defaultRole: wbState.activeBoard.defaultRole || 'viewer',
                     document: wbState.document,
                     documentVersion: wbState.documentVersion
                 });
@@ -87,9 +119,16 @@ MiddlewareRegistry.register((store: IStore) => (next: Function) => (action: AnyA
             }
         } else if (data.type === 'snapshot:sync' && data.board && data.document) {
             if (!wbState?.activeBoard || wbState.activeBoard.id === data.board.id) {
+                const effectiveRole = wbState?.role === 'owner'
+                    ? 'owner'
+                    : (data.defaultRole || data.board.defaultRole || 'viewer');
+
                 store.dispatch(loadWhiteboardSuccess({
-                    board: data.board,
-                    role: 'editor',
+                    board: {
+                        ...data.board,
+                        defaultRole: data.defaultRole || data.board.defaultRole || 'viewer'
+                    },
+                    role: effectiveRole,
                     document: data.document,
                     documentVersion: data.documentVersion || 1,
                     members: [],

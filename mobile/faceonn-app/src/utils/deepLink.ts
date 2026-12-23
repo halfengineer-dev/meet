@@ -100,6 +100,11 @@ function sanitizeRoomId(raw: string): string {
   if (!/^[a-z0-9][a-z0-9_-]*$/.test(cleaned)) {
     return '';
   }
+  // If user received an internal Jitsi occurrence room name (faceonn-<roomId>-<10hex>), normalize to public roomId
+  const internalMatch = cleaned.match(/^faceonn-([a-z0-9][a-z0-9-]*?)-[0-9a-f]{10}$/);
+  if (internalMatch) {
+    return internalMatch[1];
+  }
   return cleaned;
 }
 

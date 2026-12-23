@@ -87,21 +87,20 @@ export function WaitingRoomScreen({ navigation, route }: Props) {
       setInfo(data);
       setCountdown(data.countdownSeconds ?? null);
 
-      // Automatically advance authenticated participants when room is active and no passcode needed
+      // Automatically advance authenticated participants when meeting is active and authorized
       if (
         data.status === 'active' &&
         user &&
-        !data.isHost &&
-        !data.requiresPasscode
+        (!data.requiresPasscode || Boolean(initialPasscode))
       ) {
-        await enterPrejoinWithJoin();
+        await enterPrejoinWithJoin(initialPasscode);
       }
     } catch (err) {
       setError(normalizeAxiosError(err).message);
     } finally {
       setLoading(false);
     }
-  }, [enterPrejoinWithJoin, roomId, user]);
+  }, [enterPrejoinWithJoin, initialPasscode, roomId, user]);
 
   useEffect(() => {
     loadInfo();

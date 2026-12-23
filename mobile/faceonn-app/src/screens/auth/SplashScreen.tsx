@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useMeetingStore } from '@/store/useMeetingStore';
 import { WelcomeExperience } from '@/components/auth/WelcomeExperience';
 
 type Props = StackScreenProps<RootStackParamList, 'Splash'>;
@@ -34,7 +35,25 @@ export function SplashScreen({ navigation }: Props) {
         return;
       }
 
+      const pendingDeepLink = useMeetingStore.getState().pendingDeepLink;
       const authState = useAuthStore.getState();
+
+      if (pendingDeepLink) {
+        useMeetingStore.getState().setPendingDeepLink(null);
+        if (authState.status === 'authenticated') {
+          navigation.reset({
+            index: 1,
+            routes: [
+              { name: 'MainTabs' },
+              { name: 'WaitingRoom', params: pendingDeepLink },
+            ],
+          });
+          return;
+        }
+        navigation.replace('WaitingRoom', pendingDeepLink);
+        return;
+      }
+
       if (authState.status === 'authenticated') {
         navigation.replace('MainTabs');
         return;

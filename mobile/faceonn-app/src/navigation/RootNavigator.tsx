@@ -15,6 +15,7 @@ import { RootStackParamList } from './types';
 import { MainTabNavigator } from './MainTabNavigator';
 import { useTheme } from '@/theme/useTheme';
 import { parseMeetingInput } from '@/utils/deepLink';
+import { useMeetingStore } from '@/store/useMeetingStore';
 import { notificationManager, NotificationTapTarget } from '@/services/notificationManager';
 
 import { SplashScreen } from '@/screens/auth/SplashScreen';
@@ -79,16 +80,26 @@ export function RootNavigator() {
   const navRef = useRef<NavigationContainerRef<RootStackParamList>>(null);
 
   const handleDeepLinkUrl = (url: string | null) => {
-    if (!url || !navRef.current?.isReady()) {
+    if (!url) {
       return;
     }
     const parsed = parseMeetingInput(url);
-    if (parsed) {
-      navRef.current.navigate('WaitingRoom', {
+    if (!parsed) {
+      return;
+    }
+    const currentRoute = navRef.current?.getCurrentRoute()?.name;
+    // If Splash is still bootstrapping, queue the link so SplashScreen opens WaitingRoom cleanly right after auth restore
+    if (!navRef.current?.isReady() || currentRoute === 'Splash' || !currentRoute) {
+      useMeetingStore.getState().setPendingDeepLink({
         roomId: parsed.roomId,
         passcode: parsed.passcode,
       });
+      return;
     }
+    navRef.current.navigate('WaitingRoom', {
+      roomId: parsed.roomId,
+      passcode: parsed.passcode,
+    });
   };
 
   const handleNotificationTarget = (target: NotificationTapTarget) => {

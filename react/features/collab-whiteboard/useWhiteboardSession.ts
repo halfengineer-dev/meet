@@ -286,18 +286,21 @@ export function useWhiteboardSession({ boardId, inMeeting = false, shareToken = 
         } catch (err: any) {
             // If presenter created an in-meeting ephemeral/guest board (404 on REST), sync via BridgeChannel
             if (inMeeting && conference && err?.status === 404) {
+                const wbMeta = (store.getState() as any)['features/collab-whiteboard'];
+                const sharedDefaultRole = wbMeta?.sharedBoardDefaultRole || 'viewer';
+
                 dispatch(loadWhiteboardSuccess({
                     board: {
                         id: boardId,
-                        title: (store.getState() as any)['features/collab-whiteboard']?.sharedBoardTitle || 'Meeting Whiteboard — Faceonn',
+                        title: wbMeta?.sharedBoardTitle || 'Meeting Whiteboard — Faceonn',
                         ownerId: '',
                         accessMode: 'meeting',
-                        defaultRole: 'editor',
+                        defaultRole: sharedDefaultRole,
                         objectCount: 0,
                         createdAt: new Date().toISOString(),
                         updatedAt: new Date().toISOString()
                     },
-                    role: 'editor',
+                    role: wbMeta?.role === 'owner' ? 'owner' : sharedDefaultRole,
                     document: createEmptyDocument(),
                     documentVersion: 1,
                     members: [],

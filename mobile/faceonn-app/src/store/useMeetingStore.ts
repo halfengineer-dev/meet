@@ -61,6 +61,7 @@ interface MeetingState {
   pipError: string | null;
   appLifecycle: AppLifecycleState;
   lastEndedSummary: MeetingStatsSummary | null;
+  pendingDeepLink: { roomId: string; passcode?: string } | null;
 
   setPublicInfo: (info: PublicMeetingInfo | null) => void;
   setActiveJoinResult: (result: JoinMeetingResult, options?: { isGuest?: boolean; guestDisplayName?: string }) => void;
@@ -74,6 +75,7 @@ interface MeetingState {
   setPipState: (state: PipLifecycleState, error?: string | null) => void;
   setAppLifecycle: (state: AppLifecycleState) => void;
   setLastEndedSummary: (summary: MeetingStatsSummary | null) => void;
+  setPendingDeepLink: (link: { roomId: string; passcode?: string } | null) => void;
   clearActiveMeeting: () => void;
 }
 
@@ -96,6 +98,7 @@ export const useMeetingStore = create<MeetingState>(set => ({
   pipError: null,
   appLifecycle: 'foreground',
   lastEndedSummary: null,
+  pendingDeepLink: null,
 
   setPublicInfo: publicInfo => set({ publicInfo }),
 
@@ -131,6 +134,8 @@ export const useMeetingStore = create<MeetingState>(set => ({
   setAppLifecycle: appLifecycle => set({ appLifecycle }),
 
   setLastEndedSummary: lastEndedSummary => set({ lastEndedSummary }),
+
+  setPendingDeepLink: pendingDeepLink => set({ pendingDeepLink }),
 
   clearActiveMeeting: () =>
     set({

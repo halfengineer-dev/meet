@@ -215,6 +215,7 @@ export interface ICollabWhiteboardState {
     role: WhiteboardRole;
     saveStatus: SaveSyncStatus;
     selectedIds: string[];
+    sharedBoardDefaultRole: WhiteboardRole | null;
     sharedBoardId: string | null;
     sharedBoardNonce: string | null;
     sharedBoardTitle: string | null;

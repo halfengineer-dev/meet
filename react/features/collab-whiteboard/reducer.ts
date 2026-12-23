@@ -18,6 +18,7 @@ import {
     WB_SET_MEETING_BOARDS,
     WB_SET_MEMBERS,
     WB_SET_OPEN,
+    WB_SET_ROLE,
     WB_SET_SAVE_STATUS,
     WB_SET_SELECTION,
     WB_SET_SHARED_BOARD,
@@ -44,6 +45,7 @@ const DEFAULT_STATE: ICollabWhiteboardState = {
     collaborators: [],
     meetingBoards: [],
     selectedIds: [],
+    sharedBoardDefaultRole: null,
     sharedBoardId: null,
     sharedBoardNonce: null,
     sharedBoardTitle: null,
@@ -82,9 +84,19 @@ ReducerRegistry.register(
         case WB_SET_OPEN:
             return { ...state, isOpen: Boolean(action.isOpen) };
 
+        case WB_SET_ROLE:
+            return {
+                ...state,
+                role: action.role,
+                activeBoard: state.activeBoard
+                    ? { ...state.activeBoard, defaultRole: action.role === 'owner' ? state.activeBoard.defaultRole : action.role }
+                    : state.activeBoard
+            };
+
         case WB_SET_SHARED_BOARD:
             return {
                 ...state,
+                sharedBoardDefaultRole: action.payload?.defaultRole ?? null,
                 sharedBoardId: action.payload?.boardId ?? null,
                 sharedBoardNonce: action.payload?.shareNonce ?? null,
                 sharedBoardTitle: action.payload?.title ?? null
