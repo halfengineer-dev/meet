@@ -291,9 +291,11 @@ export const ObjectNodeRenderer: React.FC<IObjectNodeRendererProps> = ({
 
     // Plain Text Object
     if (object.type === 'text') {
+        const fontSize = object.style?.fontSize || 24;
+
         return (
             <div
-                className = { `wb-object wb-text-object ${isSelected ? 'selected' : ''}` }
+                className = { `wb-object wb-text-object ${isSelected && !isEditing ? 'selected' : ''} ${isEditing ? 'editing' : ''}` }
                 onDoubleClick = { e => {
                     e.stopPropagation();
                     if (canEdit) onStartEdit(object);
@@ -302,7 +304,7 @@ export const ObjectNodeRenderer: React.FC<IObjectNodeRendererProps> = ({
                 style = {{
                     ...commonStyle,
                     color: object.style?.textColor || '#0f172a',
-                    fontSize: object.style?.fontSize || 20,
+                    fontSize,
                     fontWeight: object.style?.fontWeight || 'normal',
                     textAlign: object.style?.textAlign || 'left'
                 }}>
@@ -312,18 +314,24 @@ export const ObjectNodeRenderer: React.FC<IObjectNodeRendererProps> = ({
                         className = 'wb-inline-textarea'
                         defaultValue = { object.text || '' }
                         onBlur = { e => onTextCommit(object, e.target.value) }
+                        onInput = { e => {
+                            const el = e.currentTarget;
+
+                            el.style.height = 'auto';
+                            el.style.height = `${el.scrollHeight}px`;
+                        } }
                         onKeyDown = { e => {
                             if (e.key === 'Escape') onTextCommit(object, object.text || '');
                         } }
                         onPointerDown = { e => e.stopPropagation() }
                         style = {{
                             color: object.style?.textColor || '#0f172a',
-                            fontSize: object.style?.fontSize || 20,
+                            fontSize,
                             fontWeight: object.style?.fontWeight || 'normal',
                             textAlign: object.style?.textAlign || 'left'
                         }} />
                 ) : (
-                    <div className = 'wb-text-content'>{object.text || 'Text'}</div>
+                    <div className = 'wb-text-content'>{object.text || ''}</div>
                 )}
             </div>
         );

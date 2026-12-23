@@ -215,8 +215,8 @@ export const InfiniteCanvas: React.FC<IInfiniteCanvasProps> = ({
         } else if (tool === 'text') {
             newObj = {
                 id, type: 'text',
-                x: sx, y: sy, width: Math.max(160, w || 240), height: Math.max(44, h || 56),
-                text: 'Double-click to edit',
+                x: sx, y: sy, width: Math.max(240, w || 420), height: Math.max(44, h || 56),
+                text: '',
                 style: { textColor: toolSettings.strokeColor, fontSize: toolSettings.fontSize, fontWeight: toolSettings.fontWeight, textAlign: 'left' },
                 createdBy: actorId, createdByName: actorName, updatedBy: actorId,
                 createdAt: hlc.ts, updatedAt: hlc.ts, deletedAt: null, _hlc: hlc
@@ -772,6 +772,17 @@ export const InfiniteCanvas: React.FC<IInfiniteCanvasProps> = ({
 
             return;
         }
+        if (obj.type === 'text' && !newText.trim()) {
+            onCommitOps([ {
+                opId: uuidv4(),
+                type: 'delete_object',
+                objectId: obj.id,
+                hlc
+            } ], false);
+            dispatch(setSelection([]));
+
+            return;
+        }
         onCommitOps([ {
             opId: uuidv4(),
             type: 'patch_object',
@@ -1136,8 +1147,8 @@ export const InfiniteCanvas: React.FC<IInfiniteCanvasProps> = ({
                             : { top: g.position, left: -50000, width: 100000, height: 1 } } />
                 ))}
 
-                {/* Single Object Resize & Rotate Handles */}
-                {singleSelected && canEdit && !singleSelected.locked && (
+                {/* Single Object Resize & Rotate Handles (hidden while actively editing text) */}
+                {singleSelected && canEdit && !singleSelected.locked && editingId !== singleSelected.id && (
                     <div
                         className = 'wb-selection-box'
                         style = {{
