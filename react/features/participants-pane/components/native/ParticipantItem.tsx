@@ -11,6 +11,7 @@ import {
 import { Text } from 'react-native-paper';
 
 import Avatar from '../../../base/avatar/components/Avatar';
+import Icon from '../../../base/icons/components/Icon';
 import { AudioStateIcons, MEDIA_STATE, type MediaState, VideoStateIcons } from '../../constants';
 
 import { RaisedHandIndicator } from './RaisedHandIndicator';
@@ -94,6 +95,8 @@ function ParticipantItem({
 }: IProps) {
 
     const { t } = useTranslation();
+    const audioIconData = audioMediaState ? AudioStateIcons[audioMediaState] : null;
+    const videoIconData = videoMediaState ? VideoStateIcons[videoMediaState] : null;
 
     return (
         <View style = { styles.participantContainer as StyleProp<ViewStyle> } >
@@ -124,8 +127,20 @@ function ParticipantItem({
                     !isKnockingParticipant
                     && <View style = { styles.participantStatesContainer as StyleProp<ViewStyle> }>
                         <View>{ raisedHand && <RaisedHandIndicator /> }</View>
-                        <View style = { styles.participantStateVideo }>{ VideoStateIcons[videoMediaState] }</View>
-                        <View>{ AudioStateIcons[audioMediaState] }</View>
+                        <View style = { styles.participantStateVideo }>
+                            { videoIconData?.src
+                                && <Icon
+                                    color = { videoIconData.color }
+                                    size = { 20 }
+                                    src = { videoIconData.src } /> }
+                        </View>
+                        <View>
+                            { audioIconData?.src
+                                && <Icon
+                                    color = { audioIconData.color }
+                                    size = { 20 }
+                                    src = { audioIconData.src } /> }
+                        </View>
                     </View>
                 }
             </TouchableOpacity>

@@ -304,6 +304,19 @@
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .wb-topbar {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .wb-topbar-center {
+        display: none;
+    }
 }
 
 /* 2. Left Vertical Floating Dark Toolbar */

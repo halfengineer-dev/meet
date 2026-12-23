@@ -20,6 +20,11 @@ describe('Deep Link and Meeting Input Parser', () => {
       passcode: 'secret',
       source: 'scheme',
     });
+    expect(parseMeetingInput('faceonn://faceonn.com/uix-x3q-jkk')).toEqual({
+      roomId: 'uix-x3q-jkk',
+      passcode: undefined,
+      source: 'scheme',
+    });
   });
 
   it('parses plain meeting codes and rejects reserved routes or foreign hosts', () => {

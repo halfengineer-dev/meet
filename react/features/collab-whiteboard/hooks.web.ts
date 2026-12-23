@@ -8,7 +8,7 @@ import CollabWhiteboardButton from './components/CollabWhiteboardButton';
 const collabWhiteboardButton = {
     key: 'whiteboard',
     Content: CollabWhiteboardButton,
-    group: 3
+    group: 2
 };
 
 /**

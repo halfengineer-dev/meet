@@ -36,6 +36,12 @@ export function parseMeetingInput(rawInput: string): ParsedMeetingInput | null {
       let roomId = '';
       if (hostPart === 'meeting' || hostPart === 'join' || hostPart === 'room') {
         roomId = segments[0] || '';
+      } else if (ALLOWED_HOSTS.has(hostPart)) {
+        if (segments[0]?.toLowerCase() === 'meeting' && segments[1]) {
+          roomId = segments[1];
+        } else if (segments[0] && !RESERVED_SEGMENTS.has(segments[0].toLowerCase())) {
+          roomId = segments[0];
+        }
       } else if (hostPart && !RESERVED_SEGMENTS.has(hostPart)) {
         roomId = hostPart;
       } else if (segments[0] === 'meeting' && segments[1]) {

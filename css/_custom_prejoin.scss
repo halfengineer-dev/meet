@@ -95,7 +95,8 @@
 
 .fc-preview-wrapper {
   width: 100%;
-  aspect-ratio: 16/9;
+  aspect-ratio: 4/3;
+  min-height: 440px;
   background: #1e1e1e;
   border-radius: 12px;
   overflow: hidden;
@@ -378,13 +379,32 @@
 }
 
 @media (max-width: 900px) {
+  .fc-header {
+    padding: 12px 16px;
+  }
+
   .fc-main-content {
     flex-direction: column;
-    padding: 20px;
+    padding: 12px 16px 32px;
+    gap: 16px;
   }
   
   .fc-left-panel, .fc-right-panel {
     width: 100%;
     max-width: 100%;
+  }
+
+  .fc-preview-wrapper {
+    aspect-ratio: 3/4;
+    min-height: 390px;
+    max-height: 540px;
+  }
+
+  .fc-preview-toolbox {
+    height: 76px;
+  }
+
+  .fc-right-panel {
+    padding: 20px;
   }
 }

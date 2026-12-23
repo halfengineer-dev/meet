@@ -30,12 +30,13 @@ export function generateDeepLinkingURL(state: IReduxState) {
     // @ts-ignore
     const mobileConfig = state['features/base/config'].deeplinking?.[Platform.OS] || {};
 
-    const { appScheme, appPackage } = mobileConfig;
+    const appScheme = mobileConfig.appScheme || 'faceonn';
+    const appPackage = mobileConfig.appPackage || 'com.faceonn.meet';
 
     // Android: use an intent link, custom schemes don't work in all browsers.
     // https://developer.chrome.com/multidevice/android/intents
     if (Platform.OS === 'android') {
-        // https://meet.jit.si/foo -> meet.jit.si/foo
+        // https://faceonn.com/foo -> faceonn.com/foo
         const url = href.replace(regex, '').substr(2);
 
         return `intent://${url}#Intent;scheme=${appScheme};package=${appPackage};end`;

@@ -1,5 +1,5 @@
 /* eslint-disable react/jsx-no-bind */
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -11,6 +11,7 @@ import {
     loadWhiteboardSuccess,
     setActiveTool,
     setMeetingBoards,
+    setSharedBoard,
     setWhiteboardOpen
 } from '../actions';
 import { whiteboardApiClient } from '../api';
@@ -42,14 +43,65 @@ export const MeetingWhiteboardOverlay: React.FC = () => {
     );
     const roomName = useSelector((state: IReduxState) => state['features/base/conference'].room);
 
-    const activeBoardId: string | null = wbState?.activeBoard?.id || conferenceMeta?.boardId || null;
+    const activeBoardId: string | null = wbState?.activeBoard?.id || wbState?.sharedBoardId || conferenceMeta?.boardId || null;
+    const lastHandledShareKeyRef = useRef<string | null>(null);
+    const prevIsOpenRef = useRef<boolean>(Boolean(wbState?.isOpen));
 
-    // Auto-open shared board when presenter broadcasts via conference metadata
-    useEffect(() => {
-        if (conferenceMeta?.boardId && conferenceMeta?.isOpen && !wbState?.isOpen) {
-            dispatch(setWhiteboardOpen(true));
+    const broadcastBoardShare = useCallback((boardId: string, title: string) => {
+        const shareNonce = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const shareKey = `${boardId}:${shareNonce}`;
+
+        // Prevent the broadcaster from double-handling their own metadata echo.
+        lastHandledShareKeyRef.current = shareKey;
+        dispatch(setSharedBoard({ boardId, shareNonce, title }));
+
+        if (!conference) {
+            return;
         }
-    }, [ conferenceMeta?.boardId, conferenceMeta?.isOpen, dispatch, wbState?.isOpen ]);
+        if (isModerator) {
+            try {
+                conference.getMetadataHandler()?.setMetadata(COLLAB_WHITEBOARD_METADATA_KEY, {
+                    boardId,
+                    title,
+                    isOpen: true,
+                    shareNonce,
+                    sharedBy: authUser?.id || 'host'
+                });
+            } catch {
+                // Ignore if metadata handler unsupported
+            }
+        }
+        try {
+            conference.sendEndpointMessage?.('', {
+                namespace: COLLAB_WHITEBOARD_NAMESPACE,
+                type: 'board:share',
+                boardId,
+                title,
+                shareNonce
+            });
+        } catch {
+            // Ignore
+        }
+    }, [ authUser?.id, conference, dispatch, isModerator ]);
+
+    // Auto-open shared board ONLY when a new share signal arrives (never re-open after user closes it)
+    useEffect(() => {
+        const incomingBoardId: string | null = wbState?.sharedBoardId
+            || (conferenceMeta?.isOpen ? conferenceMeta?.boardId : null)
+            || null;
+        const incomingNonce: string = wbState?.sharedBoardNonce
+            || conferenceMeta?.shareNonce
+            || incomingBoardId
+            || '';
+        const incomingKey = incomingBoardId ? `${incomingBoardId}:${incomingNonce}` : null;
+
+        if (incomingKey && incomingKey !== lastHandledShareKeyRef.current) {
+            lastHandledShareKeyRef.current = incomingKey;
+            if (!wbState?.isOpen) {
+                dispatch(setWhiteboardOpen(true));
+            }
+        }
+    }, [ conferenceMeta?.boardId, conferenceMeta?.isOpen, conferenceMeta?.shareNonce, dispatch, wbState?.isOpen, wbState?.sharedBoardId, wbState?.sharedBoardNonce ]);
 
     const refreshMeetingBoards = useCallback(async () => {
         if (!accessToken || !(meetingSession?.publicRoomId || roomName)) return;
@@ -82,12 +134,13 @@ export const MeetingWhiteboardOverlay: React.FC = () => {
         if (!accessToken) {
             // Guest fallback board
             const guestBoardId = uuidv4();
+            const title = opts?.title || `${meetingTitle} — Whiteboard`;
             const doc = opts?.templateId ? buildTemplateDocument(opts.templateId, 'guest') : undefined;
 
             dispatch(loadWhiteboardSuccess({
                 board: {
                     id: guestBoardId,
-                    title: opts?.title || `${meetingTitle} — Whiteboard`,
+                    title,
                     ownerId: 'guest',
                     accessMode: 'meeting',
                     defaultRole: 'editor',
@@ -103,6 +156,7 @@ export const MeetingWhiteboardOverlay: React.FC = () => {
             }));
             if (opts?.initialTool) dispatch(setActiveTool(opts.initialTool));
             dispatch(setWhiteboardOpen(true));
+            broadcastBoardShare(guestBoardId, title);
 
             return;
         }
@@ -137,31 +191,23 @@ export const MeetingWhiteboardOverlay: React.FC = () => {
         refreshMeetingBoards();
 
         // Share board with all meeting participants via Jitsi metadata & endpoint message
-        if (conference) {
-            if (isModerator) {
-                try {
-                    conference.getMetadataHandler()?.setMetadata(COLLAB_WHITEBOARD_METADATA_KEY, {
-                        boardId: res.whiteboard.id,
-                        title: res.whiteboard.title,
-                        isOpen: true,
-                        sharedBy: authUser?.id || 'host'
-                    });
-                } catch {
-                    // Ignore if metadata handler unsupported
-                }
-            }
-            try {
-                conference.sendEndpointMessage?.('', {
-                    namespace: COLLAB_WHITEBOARD_NAMESPACE,
-                    type: 'board:share',
-                    boardId: res.whiteboard.id,
-                    title: res.whiteboard.title
-                });
-            } catch {
-                // Ignore
+        broadcastBoardShare(res.whiteboard.id, res.whiteboard.title);
+    }, [ accessToken, authUser?.id, broadcastBoardShare, dispatch, meetingSession?.meetingId, meetingSession?.publicRoomId, meetingSession?.title, refreshMeetingBoards ]);
+
+    // When local user re-opens an already created board, re-broadcast it so all participants see it
+    useEffect(() => {
+        const wasOpen = prevIsOpenRef.current;
+        const nowOpen = Boolean(wbState?.isOpen);
+
+        prevIsOpenRef.current = nowOpen;
+        if (!wasOpen && nowOpen && wbState?.activeBoard?.id) {
+            const expectedKey = `${wbState.activeBoard.id}:${wbState?.sharedBoardNonce || ''}`;
+
+            if (lastHandledShareKeyRef.current !== expectedKey) {
+                broadcastBoardShare(wbState.activeBoard.id, wbState.activeBoard.title);
             }
         }
-    }, [ accessToken, authUser?.id, conference, dispatch, isModerator, meetingSession?.meetingId, meetingSession?.publicRoomId, meetingSession?.title, refreshMeetingBoards, roomName ]);
+    }, [ broadcastBoardShare, wbState?.activeBoard?.id, wbState?.activeBoard?.title, wbState?.isOpen, wbState?.sharedBoardNonce ]);
 
     // Automatically provision first meeting board when opened without an active boardId
     useEffect(() => {
@@ -186,21 +232,20 @@ export const MeetingWhiteboardOverlay: React.FC = () => {
             members: data.members,
             comments: data.comments
         }));
-        if (conference && isModerator) {
+        broadcastBoardShare(data.whiteboard.id, data.whiteboard.title);
+    };
+
+    const handleReturnToMeeting = () => {
+        if (conference && isModerator && conferenceMeta?.boardId) {
             try {
                 conference.getMetadataHandler()?.setMetadata(COLLAB_WHITEBOARD_METADATA_KEY, {
-                    boardId: data.whiteboard.id,
-                    title: data.whiteboard.title,
-                    isOpen: true,
-                    sharedBy: authUser?.id || 'host'
+                    ...conferenceMeta,
+                    isOpen: false
                 });
             } catch {
                 // Ignore
             }
         }
-    };
-
-    const handleReturnToMeeting = () => {
         dispatch(setWhiteboardOpen(false));
     };
 

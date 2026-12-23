@@ -20,6 +20,7 @@ import {
     WB_SET_OPEN,
     WB_SET_SAVE_STATUS,
     WB_SET_SELECTION,
+    WB_SET_SHARED_BOARD,
     WB_SET_TOOL,
     WB_UNDO,
     WB_UPDATE_BOARD_META,
@@ -43,6 +44,9 @@ const DEFAULT_STATE: ICollabWhiteboardState = {
     collaborators: [],
     meetingBoards: [],
     selectedIds: [],
+    sharedBoardId: null,
+    sharedBoardNonce: null,
+    sharedBoardTitle: null,
     activeTool: 'select',
     camera: { x: 0, y: 0, zoom: 1 },
     saveStatus: 'saved',
@@ -77,6 +81,14 @@ ReducerRegistry.register(
         switch (action.type) {
         case WB_SET_OPEN:
             return { ...state, isOpen: Boolean(action.isOpen) };
+
+        case WB_SET_SHARED_BOARD:
+            return {
+                ...state,
+                sharedBoardId: action.payload?.boardId ?? null,
+                sharedBoardNonce: action.payload?.shareNonce ?? null,
+                sharedBoardTitle: action.payload?.title ?? null
+            };
 
         case WB_SET_LOADING:
             return { ...state, isLoading: Boolean(action.isLoading) };

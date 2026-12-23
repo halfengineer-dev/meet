@@ -1,13 +1,12 @@
 /* eslint-disable react/jsx-no-bind */
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { connect, useDispatch, useSelector } from 'react-redux';
+import { connect, useDispatch } from 'react-redux';
 import { makeStyles } from 'tss-react/mui';
 
 import { IReduxState } from '../../../app/types';
 import Avatar from '../../../base/avatar/components/Avatar';
 import { isNameReadOnly } from '../../../base/config/functions.web';
-import { setAudioOutputDevice } from '../../../base/devices/actions.web';
 import { IconPhoneRinging, IconVolumeOff } from '../../../base/icons/svg';
 import { isVideoMutedByUser } from '../../../base/media/functions';
 import { getLocalParticipant } from '../../../base/participants/functions';
@@ -21,7 +20,6 @@ import AudioTest from '../../../device-selection/components/AudioTest.web';
 import { shouldShowAudioTestOnPrejoin } from '../../../device-selection/functions.web';
 import { openDisplayNamePrompt } from '../../../display-name/actions';
 import { isUnsafeRoomWarningEnabled } from '../../../prejoin/functions';
-import { toggleBackgroundEffect } from '../../../virtual-background/actions';
 import {
     joinConference as joinConferenceAction,
     joinConferenceWithoutAudio as joinConferenceWithoutAudioAction,
@@ -247,11 +245,6 @@ const Prejoin = ({
     const { classes } = useStyles();
     const { t } = useTranslation();
     const dispatch = useDispatch();
-    const availableDevices = useSelector((state: IReduxState) => state['features/base/devices'].availableDevices);
-    const settings = useSelector((state: IReduxState) => state['features/base/settings']);
-
-    const [ bgEffects, setBgEffects ] = useState(false);
-    const [ touchUp, setTouchUp ] = useState(false);
 
     /**
      * Handler for the join button.
@@ -458,77 +451,6 @@ const Prejoin = ({
                         {t('prejoin.errorMissingName')}
                     </p>
                 </div>}
-
-                <div className = 'fc-device-mockups'>
-                    <div className = 'fc-select'>
-                        <select
-                            className = 'fc-hidden-select'
-                            onChange = { e => dispatchUpdateSettings({ micDeviceId: e.target.value }) }
-                            value = { (settings.micDeviceId as string) || '' }>
-                            {(availableDevices.audioInput || []).map(d => (
-                                <option
-                                    key = { d.deviceId }
-                                    value = { d.deviceId }>{d.label || 'Microphone'}</option>
-                            ))}
-                        </select>
-                        <span className = 'fc-select-arrow'>▾</span>
-                    </div>
-                    <div className = 'fc-select'>
-                        <select
-                            className = 'fc-hidden-select'
-                            onChange = { e => dispatchUpdateSettings({ cameraDeviceId: e.target.value }) }
-                            value = { (settings.cameraDeviceId as string) || '' }>
-                            {(availableDevices.videoInput || []).map(d => (
-                                <option
-                                    key = { d.deviceId }
-                                    value = { d.deviceId }>{d.label || 'Camera'}</option>
-                            ))}
-                        </select>
-                        <span className = 'fc-select-arrow'>▾</span>
-                    </div>
-                    <div className = 'fc-select'>
-                        <select
-                            className = 'fc-hidden-select'
-                            onChange = { e => dispatch(setAudioOutputDevice(e.target.value, true)) }
-                            value = { settings.audioOutputDeviceId || '' }>
-                            {(availableDevices.audioOutput || []).map(d => (
-                                <option
-                                    key = { d.deviceId }
-                                    value = { d.deviceId }>{d.label || 'Speaker'}</option>
-                            ))}
-                        </select>
-                        <span className = 'fc-select-arrow'>▾</span>
-                    </div>
-                    <div className = 'fc-toggle-row'>
-                        <span>Enable background effects</span>
-                        <div
-                            className = { `fc-toggle ${bgEffects ? 'fc-toggle-on' : ''}` }
-                            onClick = { async () => {
-                                const nextState = !bgEffects;
-
-                                setBgEffects(nextState);
-                                if (videoTrack) {
-                                    await dispatch(toggleBackgroundEffect({
-                                        backgroundEffectEnabled: nextState,
-                                        backgroundType: nextState ? 'blur' : 'none',
-                                        blurValue: 25,
-                                        selectedThumbnail: 'none',
-                                        virtualSource: 'none'
-                                    }, videoTrack));
-                                }
-                            } }>
-                            <div className = 'fc-toggle-knob' />
-                        </div>
-                    </div>
-                    <div className = 'fc-toggle-row'>
-                        <span>Touch up my appearance</span>
-                        <div
-                            className = { `fc-toggle ${touchUp ? 'fc-toggle-on' : ''}` }
-                            onClick = { () => setTouchUp(!touchUp) }>
-                            <div className = 'fc-toggle-knob' />
-                        </div>
-                    </div>
-                </div>
 
                 <div className = 'fc-actions'>
                     <button

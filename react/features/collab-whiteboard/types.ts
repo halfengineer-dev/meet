@@ -215,6 +215,9 @@ export interface ICollabWhiteboardState {
     role: WhiteboardRole;
     saveStatus: SaveSyncStatus;
     selectedIds: string[];
+    sharedBoardId: string | null;
+    sharedBoardNonce: string | null;
+    sharedBoardTitle: string | null;
     toolSettings: {
         fillColor: string;
         fontSize: number;

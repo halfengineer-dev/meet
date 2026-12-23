@@ -5,7 +5,7 @@ import { connect, useDispatch, useSelector } from 'react-redux';
 import { makeStyles } from 'tss-react/mui';
 
 import { IReduxState } from '../../../../app/types';
-import { getAuthUser } from '../../../../auth/functions';
+import { getActiveMeetingSession, getAuthUser } from '../../../../auth/functions';
 import { getLobbyConfig } from '../../../../lobby/functions';
 import { isRoomNameEnabled } from '../../../../prejoin/functions.web';
 import { openSettingsDialog } from '../../../../settings/actions.web';
@@ -324,6 +324,7 @@ function mapStateToProps(state: IReduxState, ownProps: Partial<IProps>) {
     }
 
     const { premeetingBackground } = state['features/dynamic-branding'];
+    const meetingSession = getActiveMeetingSession(state);
 
     return {
         // For keeping backwards compat.: if we pass an empty hiddenPremeetingButtons
@@ -336,7 +337,7 @@ function mapStateToProps(state: IReduxState, ownProps: Partial<IProps>) {
             : premeetingButtons.filter(b => isButtonEnabled(b, toolbarButtons)),
         _isPreCallTestEnabled: isPreCallTestEnabled(state),
         _premeetingBackground: premeetingBackground,
-        _roomName: isRoomNameEnabled(state) ? getConferenceName(state) : ''
+        _roomName: meetingSession?.title || (isRoomNameEnabled(state) ? getConferenceName(state) : '')
     };
 }
 

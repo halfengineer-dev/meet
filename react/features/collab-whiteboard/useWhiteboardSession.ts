@@ -284,6 +284,37 @@ export function useWhiteboardSession({ boardId, inMeeting = false, shareToken = 
 
             client.connect(accessToken);
         } catch (err: any) {
+            // If presenter created an in-meeting ephemeral/guest board (404 on REST), sync via BridgeChannel
+            if (inMeeting && conference && err?.status === 404) {
+                dispatch(loadWhiteboardSuccess({
+                    board: {
+                        id: boardId,
+                        title: (store.getState() as any)['features/collab-whiteboard']?.sharedBoardTitle || 'Meeting Whiteboard — Faceonn',
+                        ownerId: '',
+                        accessMode: 'meeting',
+                        defaultRole: 'editor',
+                        objectCount: 0,
+                        createdAt: new Date().toISOString(),
+                        updatedAt: new Date().toISOString()
+                    },
+                    role: 'editor',
+                    document: createEmptyDocument(),
+                    documentVersion: 1,
+                    members: [],
+                    comments: []
+                }));
+                try {
+                    conference.sendEndpointMessage?.('', {
+                        namespace: COLLAB_WHITEBOARD_NAMESPACE,
+                        type: 'snapshot:request',
+                        boardId
+                    });
+                } catch {
+                    // Ignore
+                }
+
+                return;
+            }
             dispatch(setWhiteboardLoading(false));
             dispatch(setWhiteboardError(err?.message || 'Failed to load whiteboard'));
         }

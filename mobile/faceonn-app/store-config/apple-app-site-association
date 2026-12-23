@@ -3,8 +3,16 @@
     "apps": [],
     "details": [
       {
-        "appIDs": ["REPLACE_APPLE_TEAM_ID.com.faceonn.meet"],
+        "appIDs": ["LMJ494RR2Z.com.faceonn.meet"],
         "components": [
+          { "/": "/api/*", "exclude": true },
+          { "/": "/libs/*", "exclude": true },
+          { "/": "/images/*", "exclude": true },
+          { "/": "/static/*", "exclude": true },
+          { "/": "/login", "exclude": true },
+          { "/": "/signup", "exclude": true },
+          { "/": "/dashboard", "exclude": true },
+          { "/": "/admin*", "exclude": true },
           { "/": "/meeting/*" },
           { "/": "/*" }
         ]

@@ -16,6 +16,7 @@ import {
     WB_SET_OPEN,
     WB_SET_SAVE_STATUS,
     WB_SET_SELECTION,
+    WB_SET_SHARED_BOARD,
     WB_SET_TOOL,
     WB_UNDO,
     WB_UPDATE_BOARD_META,
@@ -39,6 +40,10 @@ import {
 
 export function setWhiteboardOpen(isOpen: boolean) {
     return { type: WB_SET_OPEN, isOpen };
+}
+
+export function setSharedBoard(payload: { boardId: string | null; shareNonce?: string | null; title?: string | null; }) {
+    return { type: WB_SET_SHARED_BOARD, payload };
 }
 
 export function setWhiteboardLoading(isLoading: boolean) {
