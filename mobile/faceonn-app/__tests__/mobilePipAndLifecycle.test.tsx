@@ -1,8 +1,8 @@
 import React from 'react';
-import { DeviceEventEmitter, NativeEventEmitter, NativeModules, Platform } from 'react-native';
+import { DeviceEventEmitter, I18nManager, NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import '../src/i18n';
+import { syncLayoutDirection } from '../src/i18n/rtl';
 import { ActiveConferenceScreen } from '../src/screens/meeting/ActiveConferenceScreen';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { useDeviceStore } from '../src/store/useDeviceStore';
@@ -195,6 +195,28 @@ describe('Mobile PiP lifecycle synchronization', () => {
           tree!.unmount();
         });
       }
+    }
+  });
+
+  it('enforces LTR layout direction for non-RTL languages and RTL only for Arabic', () => {
+    const allowSpy = jest.spyOn(I18nManager, 'allowRTL').mockImplementation(() => {});
+    const forceSpy = jest.spyOn(I18nManager, 'forceRTL').mockImplementation(() => {});
+    const swapSpy = jest.spyOn(I18nManager, 'swapLeftAndRightInRTL').mockImplementation(() => {});
+
+    try {
+      expect(syncLayoutDirection('en')).toBe(false);
+      expect(allowSpy).toHaveBeenLastCalledWith(false);
+      expect(forceSpy).toHaveBeenLastCalledWith(false);
+      expect(swapSpy).toHaveBeenLastCalledWith(false);
+
+      expect(syncLayoutDirection('ar')).toBe(true);
+      expect(allowSpy).toHaveBeenLastCalledWith(true);
+      expect(forceSpy).toHaveBeenLastCalledWith(true);
+      expect(swapSpy).toHaveBeenLastCalledWith(true);
+    } finally {
+      allowSpy.mockRestore();
+      forceSpy.mockRestore();
+      swapSpy.mockRestore();
     }
   });
 });

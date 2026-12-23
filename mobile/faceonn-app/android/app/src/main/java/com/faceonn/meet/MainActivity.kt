@@ -13,6 +13,11 @@ class MainActivity : ReactActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     setTheme(R.style.AppTheme)
+    val i18nPrefs = getSharedPreferences("com.facebook.react.modules.i18nmanager.I18nUtil", MODE_PRIVATE)
+    val explicitRtl = i18nPrefs.getBoolean("RCTI18nUtil_forceRTL", false)
+    val i18nUtil = com.facebook.react.modules.i18nmanager.I18nUtil.getInstance()
+    i18nUtil.allowRTL(this, explicitRtl)
+    i18nUtil.forceRTL(this, explicitRtl)
     // Pass null to prevent react-native-screens fragment state restoration crash
     super.onCreate(null)
   }

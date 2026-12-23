@@ -10,10 +10,12 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { MorphZoomProvider } from '@/components/morph';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { useDeviceStore } from '@/store/useDeviceStore';
+import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { notificationManager } from '@/services/notificationManager';
 
 export default function App() {
   const setNetworkState = useDeviceStore(state => state.setNetworkState);
+  const language = usePreferencesStore(state => state.language);
 
   useEffect(() => {
     LogBox?.ignoreLogs?.([
@@ -37,7 +39,8 @@ export default function App() {
   }, [setNetworkState]);
 
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <GestureHandlerRootView
+      style={[styles.root, { direction: language === 'ar' ? 'rtl' : 'ltr' }]}>
       <SafeAreaProvider>
         <ErrorBoundary>
           <QueryClientProvider client={queryClient}>

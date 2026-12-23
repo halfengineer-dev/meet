@@ -14,6 +14,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
+    // Enforce app language layout direction before RCTSurfaceRootShadowView initializes.
+    let defaults = UserDefaults.standard
+    let explicitRtl = defaults.bool(forKey: "FaceonnExplicitRTL")
+    defaults.set(explicitRtl, forKey: "RCTI18nUtil_allowRTL")
+    defaults.set(explicitRtl, forKey: "RCTI18nUtil_forceRTL")
+    defaults.synchronize()
+
     let delegate = ReactNativeDelegate()
     let factory = RCTReactNativeFactory(delegate: delegate)
     delegate.dependencyProvider = RCTAppDependencyProvider()

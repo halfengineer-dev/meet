@@ -5,8 +5,12 @@ import hi from './locales/hi.json';
 import es from './locales/es.json';
 import ar from './locales/ar.json';
 import { preferencesStorage } from '@/storage/preferencesStorage';
+import { syncLayoutDirection } from './rtl';
+
+export { syncLayoutDirection };
 
 const savedLang = preferencesStorage.getString(preferencesStorage.keys.LANGUAGE) || 'en';
+syncLayoutDirection(savedLang);
 
 const faceonnI18n = i18n.createInstance();
 

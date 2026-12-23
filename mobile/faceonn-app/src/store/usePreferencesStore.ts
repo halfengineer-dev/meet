@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { I18nManager } from 'react-native';
+import { syncLayoutDirection } from '@/i18n/rtl';
 import { preferencesStorage } from '@/storage/preferencesStorage';
 import { ThemePreference } from '@/theme/themes';
 
@@ -80,11 +80,7 @@ export const usePreferencesStore = create<PreferencesState>(set => ({
   },
   setLanguage: language => {
     preferencesStorage.setString(k.LANGUAGE, language);
-    const shouldBeRTL = language === 'ar';
-    if (I18nManager.isRTL !== shouldBeRTL) {
-      I18nManager.allowRTL(shouldBeRTL);
-      I18nManager.forceRTL(shouldBeRTL);
-    }
+    syncLayoutDirection(language);
     set({ language });
   },
   setOnboardingCompleted: onboardingCompleted => {
