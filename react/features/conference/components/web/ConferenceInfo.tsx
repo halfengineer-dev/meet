@@ -24,6 +24,7 @@ import RaisedHandsCountLabel from './RaisedHandsCountLabel';
 import SpeakerStatsLabel from './SpeakerStatsLabel';
 import SubjectText from './SubjectText';
 import ToggleTopPanelLabel from './ToggleTopPanelLabel';
+import ZoomTopBar from './ZoomTopBar';
 
 /**
  * The type of the React {@code Component} props of {@link Subject}.
@@ -237,14 +238,7 @@ class ConferenceInfo extends Component<IProps> {
             return null;
         }
 
-        return (
-            <div
-                className = 'details-container'
-                onFocus = { this._onTabIn }>
-                { this._renderAlwaysVisible() }
-                { this._renderAutoHide() }
-            </div>
-        );
+        return <ZoomTopBar />;
     }
 }
 

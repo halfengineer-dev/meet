@@ -134,19 +134,12 @@ interface IReactions {
         emoji: string;
         message: string;
         shortcutChar: string;
-        soundFiles: string[];
-        soundId: string;
+        soundFiles?: string[];
+        soundId?: string;
     };
 }
 
 export const REACTIONS: IReactions = {
-    like: {
-        message: ':thumbs_up:',
-        emoji: '👍',
-        shortcutChar: 'T',
-        soundId: LIKE_SOUND_ID,
-        soundFiles: LIKE_SOUND_FILES
-    },
     clap: {
         message: ':clap:',
         emoji: '👏',
@@ -154,9 +147,16 @@ export const REACTIONS: IReactions = {
         soundId: CLAP_SOUND_ID,
         soundFiles: CLAP_SOUND_FILES
     },
+    like: {
+        message: ':thumbs_up:',
+        emoji: '👍',
+        shortcutChar: 'T',
+        soundId: LIKE_SOUND_ID,
+        soundFiles: LIKE_SOUND_FILES
+    },
     laugh: {
         message: ':grinning_face:',
-        emoji: '😀',
+        emoji: '😂',
         shortcutChar: 'L',
         soundId: LAUGH_SOUND_ID,
         soundFiles: LAUGH_SOUND_FILES
@@ -167,6 +167,48 @@ export const REACTIONS: IReactions = {
         shortcutChar: 'O',
         soundId: SURPRISE_SOUND_ID,
         soundFiles: SURPRISE_SOUND_FILES
+    },
+    love: {
+        message: ':heart:',
+        emoji: '❤️',
+        shortcutChar: 'H',
+        soundId: HEART_SOUND_ID,
+        soundFiles: HEART_SOUND_FILES
+    },
+    party: {
+        message: ':tada:',
+        emoji: '🎉',
+        shortcutChar: 'P'
+    },
+    yes: {
+        message: ':white_check_mark:',
+        emoji: '✅',
+        shortcutChar: 'Y'
+    },
+    no: {
+        message: ':x:',
+        emoji: '❌',
+        shortcutChar: 'N'
+    },
+    slower: {
+        message: ':rewind:',
+        emoji: '⏪',
+        shortcutChar: 'W'
+    },
+    faster: {
+        message: ':fast_forward:',
+        emoji: '⏩',
+        shortcutChar: 'F'
+    },
+    coffee: {
+        message: ':coffee:',
+        emoji: '☕',
+        shortcutChar: 'K'
+    },
+    brb: {
+        message: ':hourglass_flowing_sand:',
+        emoji: '⏳',
+        shortcutChar: 'R'
     },
     boo: {
         message: ':slightly_frowning_face:',
@@ -181,13 +223,6 @@ export const REACTIONS: IReactions = {
         shortcutChar: 'S',
         soundId: SILENCE_SOUND_ID,
         soundFiles: SILENCE_SOUND_FILES
-    },
-    love: {
-        message: ':heart:',
-        emoji: '💖',
-        shortcutChar: 'H',
-        soundId: HEART_SOUND_ID,
-        soundFiles: HEART_SOUND_FILES
     }
 };
 

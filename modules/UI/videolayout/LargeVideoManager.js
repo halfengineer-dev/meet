@@ -496,10 +496,15 @@ export default class LargeVideoManager {
         const { isOpen } = state['features/chat'];
         const { width: filmstripWidth, visible } = state['features/filmstrip'];
         const isParticipantsPaneOpen = getParticipantsPaneOpen(state);
+        const isHostToolsOpen = Boolean(state['features/host-tools']?.isOpen);
         const resizableFilmstrip = isFilmstripResizable(state);
 
-        if (isParticipantsPaneOpen) {
-            widthToUse -= theme.participantsPaneWidth;
+        if (isParticipantsPaneOpen && window.innerWidth > 580) {
+            widthToUse -= theme.participantsPaneWidth || 340;
+        }
+
+        if (isHostToolsOpen && window.innerWidth > 580) {
+            widthToUse -= 340;
         }
 
         if (isOpen && window.innerWidth > 580) {
@@ -516,8 +521,10 @@ export default class LargeVideoManager {
             widthToUse -= getVerticalViewMaxWidth(state);
         }
 
+        const pageEl = document.getElementById('videoconference_page');
+
         this.width = widthToUse;
-        this.height = this.preferredHeight || window.innerHeight;
+        this.height = this.preferredHeight || pageEl?.clientHeight || window.innerHeight;
     }
 
     /**

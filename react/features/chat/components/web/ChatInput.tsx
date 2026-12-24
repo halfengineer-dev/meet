@@ -1,4 +1,5 @@
 import { Theme } from '@mui/material';
+import { ArrowUp, Info, Plus, Smile } from 'lucide-react';
 import React, { Component, RefObject } from 'react';
 import { WithTranslation } from 'react-i18next';
 import { connect } from 'react-redux';
@@ -7,10 +8,10 @@ import { withStyles } from 'tss-react/mui';
 import { IReduxState, IStore } from '../../../app/types';
 import { isMobileBrowser } from '../../../base/environment/utils';
 import { translate } from '../../../base/i18n/functions';
-import { IconFaceSmile, IconSend } from '../../../base/icons/svg';
-import Button from '../../../base/ui/components/web/Button';
 import Input from '../../../base/ui/components/web/Input';
-import { CHAT_SIZE } from '../../constants';
+import { isFileSharingEnabled } from '../../../file-sharing/functions.any';
+import { openChatTab } from '../../actions.web';
+import { CHAT_SIZE, ChatTabs } from '../../constants';
 import { areSmileysDisabled, isSendGroupChatDisabled, isSendPrivateChatDisabled } from '../../functions';
 import { IMessage } from '../../types';
 
@@ -60,6 +61,11 @@ interface IProps extends WithTranslation {
     _chatWidth: number;
 
     /**
+     * Whether file sharing tab is enabled.
+     */
+    _isFileSharingEnabled?: boolean;
+
+    /**
      * Whether sending group chat messages is disabled.
      */
     _isSendGroupChatDisabled: boolean;
@@ -73,6 +79,11 @@ interface IProps extends WithTranslation {
      * The id of the message recipient, if any.
      */
     _privateMessageRecipientId?: string;
+
+    /**
+     * The display name of the message recipient, if any.
+     */
+    _privateMessageRecipientName?: string;
 
     /**
      * An object containing the CSS classes.
@@ -111,6 +122,11 @@ interface IState {
     message: string;
 
     /**
+     * Whether the "Who can see your messages?" info popover is open.
+     */
+    showPrivacyInfo: boolean;
+
+    /**
      * Whether or not the smiley selector is visible.
      */
     showSmileysPanel: boolean;
@@ -139,8 +155,9 @@ function _isSendDisabled({
 class ChatInput extends Component<IProps, IState> {
     _textArea?: RefObject<HTMLTextAreaElement>;
 
-    override state = {
+    override state: IState = {
         message: '',
+        showPrivacyInfo: false,
         showSmileysPanel: false
     };
 
@@ -158,10 +175,13 @@ class ChatInput extends Component<IProps, IState> {
         // Bind event handlers so they are only bound once for every instance.
         this._onCancelEditKeyDown = this._onCancelEditKeyDown.bind(this);
         this._onDetectSubmit = this._onDetectSubmit.bind(this);
+        this._onFocusClick = this._onFocusClick.bind(this);
         this._onMessageChange = this._onMessageChange.bind(this);
+        this._onShareFileClick = this._onShareFileClick.bind(this);
         this._onSmileySelect = this._onSmileySelect.bind(this);
         this._onSubmitMessage = this._onSubmitMessage.bind(this);
-        this._toggleSmileysPanel = this._toggleSmileysPanel.bind(this);
+        this._onTogglePrivacyInfo = this._onTogglePrivacyInfo.bind(this);
+        this._onToggleSmileysPanel = this._onToggleSmileysPanel.bind(this);
     }
 
     /**
@@ -214,41 +234,94 @@ class ChatInput extends Component<IProps, IState> {
         }
 
         const emojiPickerLabel: string = this.props.t('chat.openEmojiPicker');
+        const canSend = Boolean(this.state.message.trim());
+        const placeholderText = this.props._privateMessageRecipientName
+            ? `Message ${this.props._privateMessageRecipientName}`
+            : 'Message everyone';
 
         return (
-            <div className = { `chat-input-container${this.state.message.trim().length ? ' populated' : ''}` }>
-                <div id = 'chat-input' >
+            <div className = { `chat-input-container zoom-chat-input-wrap${canSend ? ' populated' : ''}` }>
+                <div
+                    className = 'zoom-chat-composer'
+                    id = 'chat-input'>
                     {!this.props._areSmileysDisabled && this.state.showSmileysPanel && (
-                        <div
-                            className = 'smiley-input'>
-                            <div
-                                className = { classes.smileysPanel } >
+                        <div className = 'smiley-input'>
+                            <div className = { classes.smileysPanel }>
                                 <SmileysPanel
                                     onSmileySelect = { this._onSmileySelect } />
                             </div>
                         </div>
                     )}
                     <Input
-                        className = 'chat-input'
-                        icon = { this.props._areSmileysDisabled ? undefined : IconFaceSmile }
-                        iconAccessibilityLabel = { emojiPickerLabel }
-                        iconAriaExpanded = { this.state.showSmileysPanel }
-                        iconClick = { this._toggleSmileysPanel }
+                        className = 'chat-input zoom-chat-textarea-wrap'
                         id = 'chat-input-messagebox'
                         maxRows = { 5 }
                         onChange = { this._onMessageChange }
                         onKeyDown = { this._onCancelEditKeyDown }
                         onKeyPress = { this._onDetectSubmit }
-                        placeholder = { this.props.t('chat.messagebox') }
+                        placeholder = { placeholderText }
                         ref = { this._textArea }
                         textarea = { true }
                         value = { this.state.message } />
-                    <Button
-                        accessibilityLabel = { this.props.t('chat.sendButton') }
-                        disabled = { !this.state.message.trim() }
-                        icon = { IconSend }
-                        onClick = { this._onSubmitMessage }
-                        size = { isMobileBrowser() ? 'large' : 'medium' } />
+                    <div className = 'zoom-chat-composer-bar'>
+                        <div className = 'zoom-chat-composer-tools'>
+                            <button
+                                aria-label = 'Text formatting'
+                                className = 'zoom-chat-tool-btn zoom-chat-aa-btn'
+                                onClick = { this._onFocusClick }
+                                title = 'Format text'
+                                type = 'button'>
+                                Aa
+                            </button>
+                            {!this.props._areSmileysDisabled && (
+                                <button
+                                    aria-expanded = { this.state.showSmileysPanel }
+                                    aria-label = { emojiPickerLabel }
+                                    className = { `zoom-chat-tool-btn${this.state.showSmileysPanel ? ' is-active' : ''}` }
+                                    onClick = { this._onToggleSmileysPanel }
+                                    title = { emojiPickerLabel }
+                                    type = 'button'>
+                                    <Smile size = { 16 } />
+                                </button>
+                            )}
+                            {this.props._isFileSharingEnabled && (
+                                <button
+                                    aria-label = 'Share file'
+                                    className = 'zoom-chat-tool-btn'
+                                    onClick = { this._onShareFileClick }
+                                    title = 'Share file'
+                                    type = 'button'>
+                                    <Plus size = { 16 } />
+                                </button>
+                            )}
+                        </div>
+                        <button
+                            aria-label = { this.props.t('chat.sendButton') }
+                            className = { `zoom-chat-send-btn${canSend ? ' is-ready' : ''}` }
+                            disabled = { !canSend }
+                            onClick = { this._onSubmitMessage }
+                            type = 'button'>
+                            <ArrowUp
+                                size = { 16 }
+                                strokeWidth = { 2.2 } />
+                        </button>
+                    </div>
+                </div>
+                <div className = 'zoom-chat-privacy-wrap'>
+                    <button
+                        className = 'zoom-chat-privacy-note'
+                        onClick = { this._onTogglePrivacyInfo }
+                        type = 'button'>
+                        <span>Who can see your messages?</span>
+                        <Info size = { 13 } />
+                    </button>
+                    {this.state.showPrivacyInfo && (
+                        <div className = 'zoom-chat-privacy-popover'>
+                            {this.props._privateMessageRecipientName
+                                ? `Only you and ${this.props._privateMessageRecipientName} can see these private messages.`
+                                : 'Messages sent to Everyone can be seen by all participants currently in the meeting.'}
+                        </div>
+                    )}
                 </div>
             </div>
         );
@@ -383,11 +456,41 @@ class ChatInput extends Component<IProps, IState> {
      * @private
      * @returns {void}
      */
-    _toggleSmileysPanel() {
+    _onToggleSmileysPanel() {
         if (this.state.showSmileysPanel) {
             this._focus();
         }
         this.setState({ showSmileysPanel: !this.state.showSmileysPanel });
+    }
+
+    /**
+     * Focuses the chat input textarea.
+     *
+     * @private
+     * @returns {void}
+     */
+    _onFocusClick() {
+        this._focus();
+    }
+
+    /**
+     * Opens the file sharing tab.
+     *
+     * @private
+     * @returns {void}
+     */
+    _onShareFileClick() {
+        this.props.dispatch(openChatTab(ChatTabs.FILE_SHARING));
+    }
+
+    /**
+     * Toggles the message visibility info popover.
+     *
+     * @private
+     * @returns {void}
+     */
+    _onTogglePrivacyInfo() {
+        this.setState(prev => ({ showPrivacyInfo: !prev.showPrivacyInfo }));
     }
 }
 
@@ -405,7 +508,9 @@ const mapStateToProps = (state: IReduxState) => {
 
     return {
         _areSmileysDisabled: areSmileysDisabled(state),
+        _isFileSharingEnabled: isFileSharingEnabled(state),
         _privateMessageRecipientId: privateMessageRecipient?.id,
+        _privateMessageRecipientName: privateMessageRecipient?.name,
         _isSendGroupChatDisabled: isSendGroupChatDisabled(state),
         _isSendPrivateChatDisabled: isSendPrivateChatDisabled(state),
         _chatWidth: width.current ?? CHAT_SIZE,

@@ -21,6 +21,7 @@ import { isFileUploadingEnabled, processFiles } from '../../../file-sharing/func
 import MainFilmstrip from '../../../filmstrip/components/web/MainFilmstrip';
 import ScreenshareFilmstrip from '../../../filmstrip/components/web/ScreenshareFilmstrip';
 import StageFilmstrip from '../../../filmstrip/components/web/StageFilmstrip';
+import HostToolsPane from '../../../host-tools/components/HostToolsPane';
 import CalleeInfoContainer from '../../../invite/components/callee-info/CalleeInfoContainer';
 import LargeVideo from '../../../large-video/components/LargeVideo.web';
 import LobbyScreen from '../../../lobby/components/web/LobbyScreen';
@@ -260,31 +261,31 @@ class Conference extends AbstractConference<IProps, any> {
         if (_reducedUI) {
             return (
                 <div
-                    id = 'layout_wrapper'
-                    onMouseEnter = { this._onMouseEnter }
-                    onMouseLeave = { this._onMouseLeave }
-                    onMouseMove = { this._onMouseMove }
-                    ref = { this._setBackground }>
+                    id='layout_wrapper'
+                    onMouseEnter={this._onMouseEnter}
+                    onMouseLeave={this._onMouseLeave}
+                    onMouseMove={this._onMouseMove}
+                    ref={this._setBackground}>
                     <Chat />
                     <div
-                        className = { _layoutClassName }
-                        id = 'videoconference_page'
-                        onMouseMove = { isMobileBrowser() ? undefined : this._onShowToolbar }>
+                        className={_layoutClassName}
+                        id='videoconference_page'
+                        onMouseMove={isMobileBrowser() ? undefined : this._onShowToolbar}>
                         <ConferenceInfo />
                         <Notice />
                         <div
-                            className = { videospaceClassName }
-                            id = 'videospace'
-                            onTouchStart = { this._onVideospaceTouchStart }>
+                            className={videospaceClassName}
+                            id='videospace'
+                            onTouchStart={this._onVideospaceTouchStart}>
                             <LargeVideo />
-                            { !interfaceConfig.DISABLE_TRANSCRIPTION_SUBTITLES && <Captions /> }
+                            {!interfaceConfig.DISABLE_TRANSCRIPTION_SUBTITLES && <Captions />}
                         </div>
                         <AudioTracksContainer />
                         <span
-                            aria-level = { 1 }
-                            className = 'sr-only'
-                            role = 'heading'>
-                            { t('toolbar.accessibilityLabel.heading') }
+                            aria-level={1}
+                            className='sr-only'
+                            role='heading'>
+                            {t('toolbar.accessibilityLabel.heading')}
                         </span>
                         <Toolbox />
                     </div>
@@ -294,59 +295,63 @@ class Conference extends AbstractConference<IProps, any> {
 
         return (
             <div
-                id = 'layout_wrapper'
-                onMouseEnter = { this._onMouseEnter }
-                onMouseLeave = { this._onMouseLeave }
-                onMouseMove = { this._onMouseMove }
-                ref = { this._setBackground }>
-                <Chat />
-                <div
-                    className = { _layoutClassName }
-                    id = 'videoconference_page'
-                    onMouseMove = { isMobileBrowser() ? undefined : this._onShowToolbar }>
-                    { _showPrejoin || _showLobby || <ConferenceInfo /> }
-                    <Notice />
+                className='zoom-layout-wrapper'
+                id='layout_wrapper'
+                onMouseEnter={this._onMouseEnter}
+                onMouseLeave={this._onMouseLeave}
+                onMouseMove={this._onMouseMove}
+                ref={this._setBackground}>
+                <div className='zoom-meeting-workspace'>
                     <div
-                        className = { videospaceClassName }
-                        id = 'videospace'
-                        onTouchStart = { this._onVideospaceTouchStart }>
-                        <LargeVideo />
-                        {
-                            _showPrejoin || _showLobby || (<>
-                                <StageFilmstrip />
-                                <ScreenshareFilmstrip />
-                                <MainFilmstrip />
-                                { !interfaceConfig.DISABLE_TRANSCRIPTION_SUBTITLES && <Captions /> }
-                            </>)
-                        }
-                    </div>
-                    <AudioTracksContainer />
-                    <SecondScreenPortals />
-                    { _showPrejoin || _showLobby || (
-                        <>
-                            <span
-                                aria-level = { 1 }
-                                className = 'sr-only'
-                                role = 'heading'>
-                                { t('toolbar.accessibilityLabel.heading') }
-                            </span>
-                            <Toolbox />
-                        </>
-                    )}
+                        className={_layoutClassName}
+                        id='videoconference_page'
+                        onMouseMove={isMobileBrowser() ? undefined : this._onShowToolbar}>
+                        {_showPrejoin || _showLobby || <ConferenceInfo />}
+                        <Notice />
+                        <div
+                            className={videospaceClassName}
+                            id='videospace'
+                            onTouchStart={this._onVideospaceTouchStart}>
+                            <LargeVideo />
+                            {
+                                _showPrejoin || _showLobby || (<>
+                                    <StageFilmstrip />
+                                    <ScreenshareFilmstrip />
+                                    <MainFilmstrip />
+                                    {!interfaceConfig.DISABLE_TRANSCRIPTION_SUBTITLES && <Captions />}
+                                </>)
+                            }
+                        </div>
+                        <AudioTracksContainer />
+                        <SecondScreenPortals />
 
-                    {_notificationsVisible && !_isAnyOverlayVisible && (_overflowDrawer
-                        ? <JitsiPortal className = 'notification-portal'>
-                            {this.renderNotificationsContainer({ portal: true })}
-                        </JitsiPortal>
-                        : this.renderNotificationsContainer())
-                    }
-                    <CalleeInfoContainer />
-                    { shouldShowPrejoin(this.props) && <Prejoin />}
-                    { (_showLobby && !_showVisitorsQueue) && <LobbyScreen />}
-                    { _showVisitorsQueue && <VisitorsQueue />}
+                        {_notificationsVisible && !_isAnyOverlayVisible && (_overflowDrawer
+                            ? <JitsiPortal className='notification-portal'>
+                                {this.renderNotificationsContainer({ portal: true })}
+                            </JitsiPortal>
+                            : this.renderNotificationsContainer())
+                        }
+                        <CalleeInfoContainer />
+                        {shouldShowPrejoin(this.props) && <Prejoin />}
+                        {(_showLobby && !_showVisitorsQueue) && <LobbyScreen />}
+                        {_showVisitorsQueue && <VisitorsQueue />}
+                    </div>
+                    <ParticipantsPane />
+                    <Chat />
+                    <HostToolsPane />
+                    <CustomPanel />
                 </div>
-                <ParticipantsPane />
-                <CustomPanel />
+                {_showPrejoin || _showLobby || (
+                    <>
+                        <span
+                            aria-level={1}
+                            className='sr-only'
+                            role='heading'>
+                            {t('toolbar.accessibilityLabel.heading')}
+                        </span>
+                        <Toolbox />
+                    </>
+                )}
                 <ReactionAnimations />
                 <MeetingWhiteboardOverlay />
             </div>
@@ -503,7 +508,7 @@ export default reactReduxConnect(_mapStateToProps)(translate(props => {
     const dispatch = useDispatch();
     const store = useStore();
 
-    const [ isDragging, setIsDragging ] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
 
     const isFileUploadEnabled = useSelector(isFileUploadingEnabled);
     const isOnPrejoin = useSelector(isPrejoinPageVisible);
@@ -532,7 +537,7 @@ export default reactReduxConnect(_mapStateToProps)(translate(props => {
         if (isDragging) {
             dispatch(openChatTab(ChatTabs.FILE_SHARING));
         }
-    }, [ dispatch, isDragging, isFileUploadEnabled, isOnPrejoin ]);
+    }, [dispatch, isDragging, isFileUploadEnabled, isOnPrejoin]);
 
     const handleDrop = useCallback((e: React.DragEvent) => {
         e.preventDefault();
@@ -546,17 +551,17 @@ export default reactReduxConnect(_mapStateToProps)(translate(props => {
         if (e.dataTransfer.files?.length > 0) {
             processFiles(e.dataTransfer.files, store);
         }
-    }, [ isFileUploadEnabled, processFiles ]);
+    }, [isFileUploadEnabled, processFiles]);
 
     return (
         <div
-            data-testid = 'conference-drag-zone'
-            onDragEnter = { handleDragEnter }
-            onDragLeave = { handleDragLeave }
-            onDragOver = { handleDragOver }
-            onDrop = { handleDrop }>
+            data-testid='conference-drag-zone'
+            onDragEnter={handleDragEnter}
+            onDragLeave={handleDragLeave}
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}>
             {/* @ts-ignore */}
-            <Conference { ...props } />
+            <Conference {...props} />
         </div>
     );
 }));

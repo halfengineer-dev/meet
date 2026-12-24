@@ -211,6 +211,8 @@ const OverflowMenuButton = ({
             <div className = 'toolbox-button-wth-dialog context-menu'>
                 <>
                     <OverflowToggleButton
+                        buttonKey = 'overflowmenu'
+                        customClass = 'zoom-more-icon'
                         handleClick = { toggleDialogVisibility }
                         isOpen = { isOpen }
                         onKeyDown = { onEscClick } />
@@ -250,6 +252,8 @@ const OverflowMenuButton = ({
                 trigger = 'click'
                 visible = { isOpen }>
                 <OverflowToggleButton
+                    buttonKey = 'overflowmenu'
+                    customClass = 'zoom-more-icon'
                     isMenuButton = { true }
                     isOpen = { isOpen }
                     onKeyDown = { onEscClick } />

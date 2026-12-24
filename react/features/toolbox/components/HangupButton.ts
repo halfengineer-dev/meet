@@ -5,6 +5,7 @@ import { createToolbarEvent } from '../../analytics/AnalyticsEvents';
 import { sendAnalytics } from '../../analytics/functions';
 import { leaveConference } from '../../base/conference/actions';
 import { translate } from '../../base/i18n/functions';
+import { IconCloseCircle } from '../../base/icons/svg';
 import { IProps as AbstractButtonProps } from '../../base/toolbox/components/AbstractButton';
 import AbstractHangupButton from '../../base/toolbox/components/AbstractHangupButton';
 
@@ -17,7 +18,8 @@ class HangupButton extends AbstractHangupButton<AbstractButtonProps> {
     _hangup: Function;
 
     override accessibilityLabel = 'toolbar.accessibilityLabel.hangup';
-    override label = 'toolbar.hangup';
+    override icon = IconCloseCircle;
+    override label = 'End';
     override tooltip = 'toolbar.hangup';
 
     /**

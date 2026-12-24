@@ -1,18 +1,18 @@
+import { ExternalLink, MessageSquare, MoreHorizontal, Search, X } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { makeStyles } from 'tss-react/mui';
 
+import { getConferenceName } from '../../../base/conference/functions';
 import Icon from '../../../base/icons/components/Icon';
 import {
     IconArrowDown,
     IconArrowUp,
     IconCloseCircle,
-    IconCloseLarge,
     IconSearch
 } from '../../../base/icons/svg';
 import Input from '../../../base/ui/components/web/Input';
-import { onActivationKey } from '../../../base/ui/functions.web';
 import { isFileSharingEnabled } from '../../../file-sharing/functions.any';
 import {
     clearChatSearch,
@@ -42,6 +42,11 @@ interface IProps {
     isCCTabEnabled: boolean;
 
     /**
+     * Whether the panel is expanded.
+     */
+    isExpanded?: boolean;
+
+    /**
      * Whether the polls feature is enabled or not.
      */
     isPollsEnabled: boolean;
@@ -50,6 +55,11 @@ interface IProps {
      * Function to be called when pressing the close button.
      */
     onCancel: Function;
+
+    /**
+     * Toggle panel width callback.
+     */
+    onToggleExpand?: () => void;
 }
 
 const useStyles = makeStyles()(theme => {
@@ -118,13 +128,14 @@ const useStyles = makeStyles()(theme => {
  *
  * @returns {React$Element<any>}
  */
-function ChatHeader({ className, isCCTabEnabled, isPollsEnabled, onCancel: onCancelProp }: IProps) {
+function ChatHeader({ className, isCCTabEnabled, isExpanded, isPollsEnabled, onCancel: onCancelProp, onToggleExpand }: IProps) {
     const { classes, cx } = useStyles();
     const dispatch = useDispatch();
     const { t } = useTranslation();
     const _isChatDisabled = useSelector(isChatDisabled);
     const focusedTab = useSelector(getFocusedTab);
     const fileSharingTabEnabled = useSelector(isFileSharingEnabled);
+    const conferenceName = useSelector(getConferenceName);
     const [ isSearchOpen, setIsSearchOpen ] = useState(false);
 
     const query = useSelector(getChatSearchQuery);
@@ -235,6 +246,10 @@ function ChatHeader({ className, isCCTabEnabled, isPollsEnabled, onCancel: onCan
         return null;
     }
 
+    const onCancelClick = useCallback(() => {
+        onCancel();
+    }, [ onCancel ]);
+
     // Only show the search toggle on the actual chat message tab — searching
     // polls/CC/file-sharing isn't in scope here.
     const showSearchToggle = !_isChatDisabled && focusedTab === ChatTabs.CHAT;
@@ -295,29 +310,57 @@ function ChatHeader({ className, isCCTabEnabled, isPollsEnabled, onCancel: onCan
                         tabIndex = { 0 } />
                 </div>
             ) : (
-                <span
-                    aria-level = { 1 }
-                    id = { CHAT_HEADER_ID }
-                    role = 'heading'>
-                    { t(title) }
-                </span>
+                <div className = 'zoom-chat-header-title-wrap'>
+                    <MessageSquare
+                        className = 'zoom-chat-header-icon'
+                        size = { 16 } />
+                    <span
+                        aria-level = { 1 }
+                        className = 'zoom-chat-header-title'
+                        id = { CHAT_HEADER_ID }
+                        role = 'heading'>
+                        { focusedTab === ChatTabs.CHAT && conferenceName ? conferenceName : t(title) }
+                    </span>
+                </div>
             )}
-            <div className = { classes.headerActions }>
+            <div className = { `${classes.headerActions} zoom-side-panel-header-actions` }>
                 {!isSearchOpen && showSearchToggle && (
-                    <Icon
-                        ariaLabel = { t('chat.search.open') }
+                    <button
+                        aria-label = { t('chat.search.open') }
+                        className = 'zoom-panel-icon-btn'
                         onClick = { onSearchToggle }
-                        role = 'button'
-                        src = { IconSearch }
-                        tabIndex = { 0 } />
+                        title = { t('chat.search.open') }
+                        type = 'button'>
+                        <MoreHorizontal size = { 16 } />
+                    </button>
                 )}
-                <Icon
-                    ariaLabel = { t('toolbar.closeChat') }
-                    onClick = { onCancel }
-                    onKeyDown = { onActivationKey(onCancel) }
-                    role = 'button'
-                    src = { IconCloseLarge }
-                    tabIndex = { 0 } />
+                {isSearchOpen && (
+                    <button
+                        aria-label = { t('chat.search.open') }
+                        className = 'zoom-panel-icon-btn is-active'
+                        onClick = { onSearchClose }
+                        type = 'button'>
+                        <Search size = { 15 } />
+                    </button>
+                )}
+                {onToggleExpand && (
+                    <button
+                        aria-label = 'Toggle panel width'
+                        className = 'zoom-panel-icon-btn'
+                        onClick = { onToggleExpand }
+                        title = { isExpanded ? 'Compact panel' : 'Expand panel' }
+                        type = 'button'>
+                        <ExternalLink size = { 15 } />
+                    </button>
+                )}
+                <button
+                    aria-label = { t('toolbar.closeChat') }
+                    className = 'zoom-panel-icon-btn'
+                    onClick = { onCancelClick }
+                    title = 'Close'
+                    type = 'button'>
+                    <X size = { 16 } />
+                </button>
             </div>
         </div>
     );

@@ -48,6 +48,7 @@ import { IFilmstripState } from '../filmstrip/reducer';
 import { IFollowMeState } from '../follow-me/reducer';
 import { IGifsState } from '../gifs/reducer';
 import { IGoogleApiState } from '../google-api/reducer';
+import { IHostToolsState } from '../host-tools/reducer';
 import { IInviteState } from '../invite/reducer';
 import { IJaaSState } from '../jaas/reducer';
 import { IKeyboardShortcutsState } from '../keyboard-shortcuts/types';
@@ -148,6 +149,7 @@ export interface IReduxState {
     'features/follow-me': IFollowMeState;
     'features/gifs': IGifsState;
     'features/google-api': IGoogleApiState;
+    'features/host-tools': IHostToolsState;
     'features/invite': IInviteState;
     'features/jaas': IJaaSState;
     'features/keyboard-shortcuts': IKeyboardShortcutsState;

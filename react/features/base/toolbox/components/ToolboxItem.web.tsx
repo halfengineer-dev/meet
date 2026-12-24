@@ -18,6 +18,11 @@ interface IProps extends AbstractToolboxItemProps {
     backgroundColor?: string;
 
     /**
+     * The button's key.
+     */
+    buttonKey?: string;
+
+    /**
      * Whether or not the item is displayed in a context menu.
      */
     contextMenu?: boolean;
@@ -122,12 +127,34 @@ export default class ToolboxItem extends AbstractToolboxItem<IProps> {
                 </DisabledReasonTooltip>
             );
         }
+        const zoomLabelMap: Record<string, string> = {
+            microphone: 'Audio',
+            camera: 'Video',
+            'participants-pane': 'Participants',
+            chat: 'Chat',
+            reactions: 'React',
+            desktop: 'Share',
+            overflowmenu: 'More',
+            hangup: 'End',
+            'hangup-menu': 'End',
+            'end-meeting': 'End'
+        };
+        const btnKey = this.props.buttonKey ?? '';
+        const zoomToolbarLabel = zoomLabelMap[btnKey]
+            || (this.props.customClass?.includes('hangup') ? 'End' : undefined)
+            || this.label;
+
         let children = (
             <Fragment>
                 { this._renderIcon() }
                 { showLabel && <span>
                     { this.label }
                 </span> }
+                { !showLabel && zoomToolbarLabel && (
+                    <span className = 'zoom-toolbar-label'>
+                        { zoomToolbarLabel }
+                    </span>
+                ) }
                 { elementAfter }
             </Fragment>
         );

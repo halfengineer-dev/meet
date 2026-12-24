@@ -1,7 +1,7 @@
 import { connect } from 'react-redux';
 
 import { translate } from '../../../base/i18n/functions';
-import { IconCloseLarge, IconHangup } from '../../../base/icons/svg';
+import { IconCloseCircle } from '../../../base/icons/svg';
 import AbstractButton, { IProps as AbstractButtonProps } from '../../../base/toolbox/components/AbstractButton';
 
 /**
@@ -25,10 +25,10 @@ interface IProps extends AbstractButtonProps {
  */
 class HangupToggleButton extends AbstractButton<IProps> {
     override accessibilityLabel = 'toolbar.accessibilityLabel.hangup';
-    override icon = IconHangup;
-    override label = 'toolbar.hangup';
-    override toggledIcon = IconCloseLarge;
-    override toggledLabel = 'toolbar.hangup';
+    override icon = IconCloseCircle;
+    override label = 'End';
+    override toggledIcon = IconCloseCircle;
+    override toggledLabel = 'End';
     override tooltip = 'toolbar.hangup';
 
     /**

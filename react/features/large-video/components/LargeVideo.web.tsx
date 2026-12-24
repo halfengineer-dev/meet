@@ -309,7 +309,7 @@ class LargeVideo extends Component<IProps> {
             _visibleFilmstrip
         } = this.props;
 
-        styles.background = _customBackgroundColor || interfaceConfig.DEFAULT_BACKGROUND;
+        styles.background = _customBackgroundColor || '#232325';
 
         if (this.props._backgroundAlpha !== undefined) {
             const alphaColor = setColorAlpha(styles.background, this.props._backgroundAlpha);

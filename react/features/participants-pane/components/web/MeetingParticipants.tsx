@@ -105,6 +105,9 @@ interface IProps {
         name: string;
     };
     fakeParticipantsCount?: number;
+    hideHeader?: boolean;
+    hideInviteButton?: boolean;
+    hideSearch?: boolean;
     isModerator?: boolean;
     overflowDrawer?: boolean;
     participantsCount?: number;
@@ -129,6 +132,9 @@ interface IProps {
 function MeetingParticipants({
     currentRoom,
     fakeParticipantsCount = 0,
+    hideHeader = false,
+    hideInviteButton = false,
+    hideSearch = false,
     isModerator,
     overflowDrawer,
     participantsCount,
@@ -223,16 +229,18 @@ function MeetingParticipants({
                 role = 'heading'>
                 { t('participantsPane.title') }
             </span>
-            <div className = { styles.heading }>
-                {currentRoom?.name
-                    ? `${currentRoom.name} (${participantsCount})`
-                    : t('participantsPane.headings.participantsList', { count: participantsCount })}
-                { currentRoom?.name && _isCurrentRoomRenamable
-                    && <RenameButton
-                        breakoutRoomJid = { currentRoom?.jid }
-                        name = { currentRoom?.name } /> }
-            </div>
-            {showInviteButton && <InviteButton />}
+            {!hideHeader && (
+                <div className = { styles.heading }>
+                    {currentRoom?.name
+                        ? `${currentRoom.name} (${participantsCount})`
+                        : t('participantsPane.headings.participantsList', { count: participantsCount })}
+                    { currentRoom?.name && _isCurrentRoomRenamable
+                        && <RenameButton
+                            breakoutRoomJid = { currentRoom?.jid }
+                            name = { currentRoom?.name } /> }
+                </div>
+            )}
+            {showInviteButton && !hideInviteButton && <InviteButton />}
             {isModerator && (
                 <div className = { styles.fakeParticipantsContainer }>
                     <Input
@@ -285,15 +293,17 @@ function MeetingParticipants({
                     )}
                 </div>
             )}
-            <Input
-                accessibilityLabel = { t('participantsPane.search') }
-                className = { styles.search }
-                clearable = { true }
-                hiddenDescription = { t('participantsPane.searchDescription') }
-                id = 'participants-search-input'
-                onChange = { setSearchString }
-                placeholder = { t('participantsPane.search') }
-                value = { searchString } />
+            {!hideSearch && (
+                <Input
+                    accessibilityLabel = { t('participantsPane.search') }
+                    className = { styles.search }
+                    clearable = { true }
+                    hiddenDescription = { t('participantsPane.searchDescription') }
+                    id = 'participants-search-input'
+                    onChange = { setSearchString }
+                    placeholder = { t('participantsPane.search') }
+                    value = { searchString } />
+            )}
             {sortedParticipantIds.length > 0 && (
                 <div
                     className = { styles.listContainer }

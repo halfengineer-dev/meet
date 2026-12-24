@@ -3,6 +3,7 @@ import { batch } from 'react-redux';
 import { IStore } from '../../app/types';
 import { CHAT_SIZE } from '../../chat/constants';
 import { getCustomPanelWidth } from '../../custom-panel/functions';
+import { getHostToolsWidth } from '../../host-tools/functions';
 import { getParticipantsPaneWidth } from '../../participants-pane/functions';
 
 import {
@@ -64,6 +65,7 @@ export function clientResized(clientWidth: number, clientHeight: number) {
 
             availableWidth -= getParticipantsPaneWidth(state);
             availableWidth -= getCustomPanelWidth(state);
+            availableWidth -= getHostToolsWidth(state);
 
             reducedUIEnabled && dispatch(setReducedUI(availableWidth, clientHeight));
         }

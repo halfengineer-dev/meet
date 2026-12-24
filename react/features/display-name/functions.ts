@@ -1,7 +1,6 @@
 import { IReduxState, IStore } from '../app/types';
 import { isDisplayNameVisible } from '../base/config/functions.any';
 import {
-    getLocalParticipant,
     getParticipantDisplayName,
     isScreenShareParticipant,
     isWhiteboardParticipant
@@ -63,7 +62,6 @@ export function shouldDisplayStageParticipantBadge(state: IReduxState) {
     const largeVideoParticipant = getLargeVideoParticipant(state);
     const selectedId = largeVideoParticipant?.id;
     const nameToDisplay = getParticipantDisplayName(state, selectedId ?? '');
-    const localId = getLocalParticipant(state)?.id;
     const isTileView = isLayoutTileView(state);
     const toolboxVisible: boolean = isToolboxVisible(state);
     const showDisplayName = isDisplayNameVisible(state);
@@ -71,9 +69,8 @@ export function shouldDisplayStageParticipantBadge(state: IReduxState) {
     return Boolean(showDisplayName
         && selectedId
         && nameToDisplay
-        && selectedId !== localId
-        && !isTileView
         && !isWhiteboardParticipant(largeVideoParticipant)
+        && !isTileView
         && (!isScreenShareParticipant(largeVideoParticipant) || toolboxVisible)
     );
 }

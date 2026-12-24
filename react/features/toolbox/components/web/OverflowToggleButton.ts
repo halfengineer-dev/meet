@@ -28,8 +28,8 @@ class OverflowToggleButton extends AbstractButton<IProps> {
     override accessibilityLabel = 'toolbar.accessibilityLabel.moreActions';
     override toggledAccessibilityLabel = 'toolbar.accessibilityLabel.closeMoreActions';
     override icon = IconDotsHorizontal;
-    override label = 'toolbar.moreActions';
-    override toggledLabel = 'toolbar.moreActions';
+    override label = 'More';
+    override toggledLabel = 'More';
     override tooltip = 'toolbar.moreActions';
 
     /**

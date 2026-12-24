@@ -4,7 +4,7 @@ import { makeStyles } from 'tss-react/mui';
 
 import { IReduxState } from '../../../app/types';
 import { getParticipantDisplayName, isScreenShareParticipant } from '../../../base/participants/functions';
-import { getVideospaceFloatingElementsBottomSpacing } from '../../../base/ui/functions.web';
+import { isParticipantAudioMuted } from '../../../base/tracks/functions.any';
 import { getLargeVideoParticipant } from '../../../large-video/functions';
 import {
     getTransitionParamsForElementsAboveToolbox,
@@ -54,18 +54,19 @@ const useStyles = makeStyles<IOptions, 'screenSharing'>()((theme, options: IOpti
             ...typography,
             alignItems: 'center',
             display: 'inline-flex',
-            justifyContent: 'center',
-            marginBottom: getVideospaceFloatingElementsBottomSpacing(theme, false),
+            justifyContent: 'flex-start',
+            marginBottom: '12px',
+            marginLeft: '12px',
             transition: moveDownTransition,
             pointerEvents: 'none',
             position: 'absolute',
             bottom: 0,
             left: 0,
-            width: '100%',
-            zIndex: 1
+            width: 'auto',
+            zIndex: 3
         },
         containerElevated: {
-            marginBottom: getVideospaceFloatingElementsBottomSpacing(theme, true),
+            marginBottom: '12px',
             transition: moveUpTransition,
             [`&.${classes.screenSharing}`]: {
                 opacity: 1,
@@ -80,7 +81,7 @@ const useStyles = makeStyles<IOptions, 'screenSharing'>()((theme, options: IOpti
 });
 
 /**
- * Component that renders the dominant speaker's name as a badge above the toolbar in stage view.
+ * Component that renders the stage participant's name badge in the bottom-left corner (Zoom-style).
  *
  * @returns {ReactElement|null}
  */
@@ -90,6 +91,8 @@ const StageParticipantNameLabel = () => {
     const largeVideoParticipant = useSelector(getLargeVideoParticipant);
     const selectedId = largeVideoParticipant?.id;
     const nameToDisplay = useSelector((state: IReduxState) => getParticipantDisplayName(state, selectedId ?? ''));
+    const isAudioMuted = useSelector((state: IReduxState) =>
+        largeVideoParticipant ? isParticipantAudioMuted(largeVideoParticipant, state) : undefined);
     const toolboxVisible: boolean = useSelector(isToolboxVisible);
     const rendered = useSelector(isStageParticipantNameLabelRendered);
     const _isScreenShareParticipant = isScreenShareParticipant(largeVideoParticipant);
@@ -105,7 +108,9 @@ const StageParticipantNameLabel = () => {
                     _isScreenShareParticipant && classes.screenSharing
                 ) }
                 data-testid = 'stage-display-name' >
-                <DisplayNameBadge name = { nameToDisplay } />
+                <DisplayNameBadge
+                    isAudioMuted = { _isScreenShareParticipant ? undefined : isAudioMuted }
+                    name = { nameToDisplay } />
             </div>
         );
     }

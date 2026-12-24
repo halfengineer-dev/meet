@@ -7,6 +7,7 @@ import { IReduxState } from '../../../app/types';
 import { isMobileBrowser } from '../../../base/environment/utils';
 import { getLocalParticipant, isLocalParticipantModerator } from '../../../base/participants/functions';
 import ContextMenu from '../../../base/ui/components/web/ContextMenu';
+import HostToolsButton from '../../../host-tools/components/HostToolsButton';
 import { isReactionsButtonEnabled, shouldDisplayReactionsButtons } from '../../../reactions/functions.web';
 import { isCCTabEnabled } from '../../../subtitles/functions.any';
 import { isTranscribing } from '../../../transcribing/functions';
@@ -18,7 +19,6 @@ import {
 } from '../../actions.web';
 import {
     getJwtDisabledButtons,
-    getVisibleButtons,
     getVisibleButtonsForReducedUI,
     isButtonEnabled,
     isToolboxVisible
@@ -31,7 +31,7 @@ import { EndConferenceButton } from './EndConferenceButton';
 import HangupMenuButton from './HangupMenuButton';
 import { LeaveConferenceButton } from './LeaveConferenceButton';
 import OverflowMenuButton from './OverflowMenuButton';
-import Separator from './Separator';
+import ZoomShareButton from './ZoomShareButton';
 
 /**
  * The type of the React {@code Component} props of {@link Toolbox}.
@@ -108,8 +108,6 @@ export default function Toolbox({
     const reactionsButtonEnabled = useSelector(isReactionsButtonEnabled);
     const _shouldDisplayReactionsButtons = useSelector(shouldDisplayReactionsButtons);
     const toolbarVisible = useSelector(isToolboxVisible);
-    const mainToolbarButtonsThresholds
-        = useSelector((state: IReduxState) => state['features/toolbox'].mainToolbarButtonsThresholds);
     const { reducedUImainToolbarButtons } = useSelector((state: IReduxState) => state['features/base/config']);
     const reducedUI = useSelector((state: IReduxState) => state['features/base/responsive-ui'].reducedUI);
     const allButtons = useToolboxButtons(customToolbarButtons);
@@ -234,14 +232,31 @@ export default function Toolbox({
 
     const containerClassName = `toolbox-content${isMobile || isNarrowLayout ? ' toolbox-content-mobile' : ''}`;
 
-    const normalUIButtons = getVisibleButtons({
-        allButtons,
-        buttonsWithNotifyClick,
-        toolbarButtons: toolbarButtonsToUse,
-        clientWidth: videoSpaceWidth,
-        jwtDisabledButtons,
-        mainToolbarButtonsThresholds
-    });
+    const isCompactLayout = isMobile || isNarrowLayout || videoSpaceWidth < 680;
+    const zoomLeftKeys = [ 'microphone', 'camera' ];
+    const zoomCenterKeys = isCompactLayout
+        ? [ 'participants-pane', 'chat', 'desktop' ]
+        : [ 'participants-pane', 'chat', 'reactions', 'desktop' ];
+    const zoomFixedKeys = new Set([ ...zoomLeftKeys, ...zoomCenterKeys, 'hangup', 'overflowmenu' ]);
+
+    const filteredAllKeys = Object.keys(allButtons).filter(key =>
+        typeof key !== 'undefined'
+        && !jwtDisabledButtons.includes(key)
+        && isButtonEnabled(key, toolbarButtonsToUse));
+
+    const zoomLeftButtons = zoomLeftKeys
+        .filter(key => filteredAllKeys.includes(key) && allButtons[key])
+        .map(key => allButtons[key]);
+
+    const zoomCenterButtons = zoomCenterKeys
+        .filter(key => filteredAllKeys.includes(key) && allButtons[key])
+        .map(key => allButtons[key]);
+
+    const overflowMenuButtons: IToolboxButton[] = reducedUI
+        ? []
+        : filteredAllKeys
+            .filter(key => !zoomFixedKeys.has(key) && key !== 'raisehand')
+            .map(key => allButtons[key]);
 
     const reducedUIButtons = getVisibleButtonsForReducedUI({
         allButtons,
@@ -250,22 +265,32 @@ export default function Toolbox({
         reducedUImainToolbarButtons,
     });
 
-    const mainMenuButtons = reducedUI
-        ? reducedUIButtons.mainMenuButtons
-        : normalUIButtons.mainMenuButtons;
-    const overflowMenuButtons = reducedUI
-        ? []
-        : normalUIButtons.overflowMenuButtons;
-    const raiseHandInOverflowMenu = overflowMenuButtons.some(({ key }) => key === 'raisehand');
     const showReactionsInOverflowMenu = _shouldDisplayReactionsButtons
-        && (
-            (!reactionsButtonEnabled && (raiseHandInOverflowMenu || isNarrowLayout || isMobile))
-            || overflowMenuButtons.some(({ key }) => key === 'reactions'));
-    const showRaiseHandInReactionsMenu = showReactionsInOverflowMenu && raiseHandInOverflowMenu;
+        && isCompactLayout
+        && reactionsButtonEnabled;
+    const showRaiseHandInReactionsMenu = showReactionsInOverflowMenu;
+
+    const renderToolboxButton = ({ Content, key, ...rest }: IToolboxButton) => {
+        if (key === 'desktop') {
+            return (
+                <ZoomShareButton
+                    buttonKey = { key }
+                    key = { key }
+                    notifyMode = { buttonsWithNotifyClick?.get(key) } />
+            );
+        }
+
+        return (
+            <Content
+                { ...rest }
+                buttonKey = { key }
+                key = { key } />
+        );
+    };
 
     return (
         <div
-            className = { cx(rootClassNames, shiftUp && 'shift-up') }
+            className = { cx(rootClassNames, 'zoom-toolbox', shiftUp && 'shift-up') }
             id = 'new-toolbox'
             style = { toolbarBackgroundColor ? { backgroundColor: toolbarBackgroundColor } : undefined }>
             <div className = { containerClassName }>
@@ -279,79 +304,91 @@ export default function Toolbox({
                     }) }>
 
                     <div
-                        className = 'toolbox-content-items'
+                        className = 'toolbox-content-items zoom-toolbox-items'
                         ref = { _toolboxRef }>
-                        {mainMenuButtons.map(({ Content, key, ...rest }) => Content !== Separator && (
-                            <Content
-                                { ...rest }
-                                buttonKey = { key }
-                                key = { key } />))}
+                        {reducedUI ? (
+                            <div className = 'zoom-toolbox-group zoom-toolbox-center'>
+                                {reducedUIButtons.mainMenuButtons.map(btn => renderToolboxButton(btn))}
+                            </div>
+                        ) : (
+                            <>
+                                <div className = 'zoom-toolbox-group zoom-toolbox-left'>
+                                    {zoomLeftButtons.map(btn => renderToolboxButton(btn))}
+                                </div>
 
-                        {Boolean(overflowMenuButtons.length) && (
-                            <OverflowMenuButton
-                                ariaControls = 'overflow-menu'
-                                ariaLabel = { t('toolbar.accessibilityLabel.moreActionsMenu') }
-                                buttons = { overflowMenuButtons.reduce<Array<IToolboxButton[]>>((acc, val) => {
-                                    if (val.key === 'reactions' && showReactionsInOverflowMenu) {
-                                        return acc;
-                                    }
+                                <div className = 'zoom-toolbox-group zoom-toolbox-center'>
+                                    {zoomCenterButtons.map(btn => renderToolboxButton(btn))}
+                                    <HostToolsButton />
+                                    {Boolean(overflowMenuButtons.length || showReactionsInOverflowMenu) && (
+                                        <OverflowMenuButton
+                                            ariaControls = 'overflow-menu'
+                                            ariaLabel = { t('toolbar.accessibilityLabel.moreActionsMenu') }
+                                            buttons = { overflowMenuButtons.reduce<Array<IToolboxButton[]>>((acc, val) => {
+                                                if (val.key === 'reactions' && showReactionsInOverflowMenu) {
+                                                    return acc;
+                                                }
 
-                                    if (val.key === 'raisehand' && showRaiseHandInReactionsMenu) {
-                                        return acc;
-                                    }
+                                                if (val.key === 'raisehand' && showRaiseHandInReactionsMenu) {
+                                                    return acc;
+                                                }
 
-                                    if (acc.length) {
-                                        const prev = acc[acc.length - 1];
-                                        const group = prev[prev.length - 1].group;
+                                                if (acc.length) {
+                                                    const prev = acc[acc.length - 1];
+                                                    const group = prev[prev.length - 1].group;
 
-                                        if (group === val.group) {
-                                            prev.push(val);
-                                        } else {
-                                            acc.push([ val ]);
-                                        }
-                                    } else {
-                                        acc.push([ val ]);
-                                    }
+                                                    if (group === val.group) {
+                                                        prev.push(val);
+                                                    } else {
+                                                        acc.push([ val ]);
+                                                    }
+                                                } else {
+                                                    acc.push([ val ]);
+                                                }
 
-                                    return acc;
-                                }, []) }
-                                isOpen = { overflowMenuVisible }
-                                key = 'overflow-menu'
-                                onToolboxEscKey = { onEscKey }
-                                onVisibilityChange = { onSetOverflowVisible }
-                                showRaiseHandInReactionsMenu = { showRaiseHandInReactionsMenu }
-                                showReactionsMenu = { showReactionsInOverflowMenu } />
-                        )}
+                                                return acc;
+                                            }, []) }
+                                            isOpen = { overflowMenuVisible }
+                                            key = 'overflow-menu'
+                                            onToolboxEscKey = { onEscKey }
+                                            onVisibilityChange = { onSetOverflowVisible }
+                                            showRaiseHandInReactionsMenu = { showRaiseHandInReactionsMenu }
+                                            showReactionsMenu = { showReactionsInOverflowMenu } />
+                                    )}
+                                </div>
 
-                        {isButtonEnabled('hangup', toolbarButtonsToUse) && (
-                            endConferenceSupported
-                                ? <HangupMenuButton
-                                    ariaControls = 'hangup-menu'
-                                    ariaLabel = { t('toolbar.accessibilityLabel.hangup') }
-                                    isOpen = { hangupMenuVisible }
-                                    key = 'hangup-menu'
-                                    notifyMode = { buttonsWithNotifyClick?.get('hangup-menu') }
-                                    onVisibilityChange = { onSetHangupVisible }>
-                                    <ContextMenu
-                                        accessibilityLabel = { t('toolbar.accessibilityLabel.hangup') }
-                                        className = { classes.hangupMenu }
-                                        hidden = { false }
-                                        inDrawer = { overflowDrawer }
-                                        onKeyDown = { onEscKey }>
-                                        <EndConferenceButton
-                                            buttonKey = 'end-meeting'
-                                            notifyMode = { buttonsWithNotifyClick?.get('end-meeting') } />
-                                        <LeaveConferenceButton
-                                            buttonKey = 'hangup'
-                                            notifyMode = { buttonsWithNotifyClick?.get('hangup') } />
-                                    </ContextMenu>
-                                </HangupMenuButton>
-                                : <HangupButton
-                                    buttonKey = 'hangup'
-                                    customClass = 'hangup-button'
-                                    key = 'hangup-button'
-                                    notifyMode = { buttonsWithNotifyClick.get('hangup') }
-                                    visible = { isButtonEnabled('hangup', toolbarButtonsToUse) } />
+                                <div className = 'zoom-toolbox-group zoom-toolbox-right'>
+                                    {isButtonEnabled('hangup', toolbarButtonsToUse) && (
+                                        endConferenceSupported
+                                            ? <HangupMenuButton
+                                                ariaControls = 'hangup-menu'
+                                                ariaLabel = { t('toolbar.accessibilityLabel.hangup') }
+                                                isOpen = { hangupMenuVisible }
+                                                key = 'hangup-menu'
+                                                notifyMode = { buttonsWithNotifyClick?.get('hangup-menu') }
+                                                onVisibilityChange = { onSetHangupVisible }>
+                                                <ContextMenu
+                                                    accessibilityLabel = { t('toolbar.accessibilityLabel.hangup') }
+                                                    className = { classes.hangupMenu }
+                                                    hidden = { false }
+                                                    inDrawer = { overflowDrawer }
+                                                    onKeyDown = { onEscKey }>
+                                                    <EndConferenceButton
+                                                        buttonKey = 'end-meeting'
+                                                        notifyMode = { buttonsWithNotifyClick?.get('end-meeting') } />
+                                                    <LeaveConferenceButton
+                                                        buttonKey = 'hangup'
+                                                        notifyMode = { buttonsWithNotifyClick?.get('hangup') } />
+                                                </ContextMenu>
+                                            </HangupMenuButton>
+                                            : <HangupButton
+                                                buttonKey = 'hangup'
+                                                customClass = 'hangup-button'
+                                                key = 'hangup-button'
+                                                notifyMode = { buttonsWithNotifyClick.get('hangup') }
+                                                visible = { isButtonEnabled('hangup', toolbarButtonsToUse) } />
+                                    )}
+                                </div>
+                            </>
                         )}
                     </div>
                 </div>

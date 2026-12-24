@@ -111,7 +111,7 @@ class ParticipantsPaneButton extends AbstractButton<IProps> {
 
         return (
             <div
-                className = 'toolbar-button-with-badge'>
+                className = 'toolbar-button-with-badge zoom-participants-btn-wrap'>
                 { super.render() }
                 <ParticipantsCounter />
             </div>

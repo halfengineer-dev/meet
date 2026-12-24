@@ -1,3 +1,4 @@
+import { ExternalLink, Search, X } from 'lucide-react';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
@@ -7,20 +8,19 @@ import { IReduxState } from '../../../app/types';
 import participantsPaneTheme from '../../../base/components/themes/participantsPaneTheme.json';
 import { openDialog } from '../../../base/dialog/actions';
 import { isMobileBrowser } from '../../../base/environment/utils.web';
-import { IconCloseLarge, IconDotsHorizontal } from '../../../base/icons/svg';
-import { isLocalParticipantModerator } from '../../../base/participants/functions';
-import Button from '../../../base/ui/components/web/Button';
-import ClickableIcon from '../../../base/ui/components/web/ClickableIcon';
-import { BUTTON_TYPES } from '../../../base/ui/constants.web';
+import { getParticipantCountForDisplay, isLocalParticipantModerator } from '../../../base/participants/functions';
 import { findAncestorByClass } from '../../../base/ui/functions.web';
 import { isAddBreakoutRoomButtonVisible } from '../../../breakout-rooms/functions';
+import { beginAddPeople } from '../../../invite/actions';
+import { isButtonEnabled } from '../../../toolbox/functions.web';
 import MuteEveryoneDialog from '../../../video-menu/components/web/MuteEveryoneDialog';
 import { shouldDisplayCurrentVisitorsList } from '../../../visitors/functions';
 import { close } from '../../actions.web';
 import {
     getParticipantsPaneOpen,
     isMoreActionsVisible,
-    isMuteAllVisible
+    isMuteAllVisible,
+    shouldRenderInviteButton
 } from '../../functions';
 import { AddBreakoutRoomButton } from '../breakout-rooms/components/web/AddBreakoutRoomButton';
 import { RoomList } from '../breakout-rooms/components/web/RoomList';
@@ -150,6 +150,9 @@ const ParticipantsPane = () => {
     const showCurrentVisitorsList = useSelector(shouldDisplayCurrentVisitorsList);
     const showAddRoomButton = useSelector(isAddBreakoutRoomButtonVisible);
     const showFooter = useSelector(isLocalParticipantModerator);
+    const showInviteButton = useSelector((state: IReduxState) =>
+        shouldRenderInviteButton(state) && isButtonEnabled('invite', state));
+    const participantsCount = useSelector(getParticipantCountForDisplay);
     const showMuteAllButton = useSelector(isMuteAllVisible);
     const showMoreActionsButton = useSelector(isMoreActionsVisible);
     const dispatch = useDispatch();
@@ -157,6 +160,8 @@ const ParticipantsPane = () => {
 
     const [ contextOpen, setContextOpen ] = useState(false);
     const [ searchString, setSearchString ] = useState('');
+    const [ showSearch, setShowSearch ] = useState(false);
+    const [ isExpanded, setIsExpanded ] = useState(false);
 
     const paneRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLElement | null>(null);
@@ -204,52 +209,113 @@ const ParticipantsPane = () => {
         setContextOpen(open => !open);
     }, []);
 
+    const onInvite = useCallback(() => {
+        dispatch(beginAddPeople());
+    }, [ dispatch ]);
+
+    const onToggleSearch = useCallback(() => {
+        setShowSearch(prev => {
+            if (prev) {
+                setSearchString('');
+            }
+
+            return !prev;
+        });
+    }, []);
+
+    const onToggleExpanded = useCallback(() => {
+        setIsExpanded(prev => !prev);
+    }, []);
+
     if (!paneOpen) {
         return null;
     }
 
     return (
-        <div
-            className = { classes.participantsPane }
+        <aside
+            aria-label = { `Participants (${participantsCount})` }
+            className = { `${classes.participantsPane} zoom-side-panel zoom-participants-panel${isExpanded ? ' is-expanded' : ''}` }
             id = 'participants-pane'
             ref = { paneRef }
             tabIndex = { -1 }>
 
-            <div className = { classes.header }>
-                <ClickableIcon
-                    accessibilityLabel = { t('participantsPane.close', 'Close') }
-                    icon = { IconCloseLarge }
-                    onClick = { onClosePane } />
+            <div className = 'zoom-side-panel-header'>
+                <div className = 'zoom-side-panel-header-left'>
+                    <button
+                        aria-label = 'Search participants'
+                        className = { `zoom-panel-icon-btn${showSearch ? ' is-active' : ''}` }
+                        onClick = { onToggleSearch }
+                        title = 'Search participants'
+                        type = 'button'>
+                        <Search size = { 15 } />
+                    </button>
+                </div>
+                <h2 className = 'zoom-side-panel-title'>
+                    { `Participants (${participantsCount})` }
+                </h2>
+                <div className = 'zoom-side-panel-header-actions'>
+                    <button
+                        aria-label = 'Toggle panel width'
+                        className = 'zoom-panel-icon-btn'
+                        onClick = { onToggleExpanded }
+                        title = { isExpanded ? 'Compact panel' : 'Expand panel' }
+                        type = 'button'>
+                        <ExternalLink size = { 15 } />
+                    </button>
+                    <button
+                        aria-label = { t('participantsPane.close', 'Close') }
+                        className = 'zoom-panel-icon-btn'
+                        onClick = { onClosePane }
+                        title = 'Close'
+                        type = 'button'>
+                        <X size = { 16 } />
+                    </button>
+                </div>
             </div>
+
             <div className = { classes.container }>
                 <VisitorsList />
                 <br className = { classes.antiCollapse } />
                 <LobbyParticipants />
                 <br className = { classes.antiCollapse } />
                 <MeetingParticipants
+                    hideHeader = { true }
+                    hideInviteButton = { true }
+                    hideSearch = { !showSearch }
                     searchString = { searchString }
                     setSearchString = { setSearchString } />
                 {isBreakoutRoomsSupported && <RoomList searchString = { searchString } />}
                 {showAddRoomButton && <AddBreakoutRoomButton />}
                 {showCurrentVisitorsList && <CurrentVisitorsList searchString = { searchString } />}
             </div>
-            {showFooter && (
-                <div className = { classes.footer }>
-                    {showMuteAllButton && (
-                        <Button
-                            accessibilityLabel = { t('participantsPane.actions.muteAll') }
-                            labelKey = { 'participantsPane.actions.muteAll' }
-                            onClick = { onMuteAll }
-                            type = { BUTTON_TYPES.SECONDARY } />
+
+            {(showInviteButton || showFooter) && (
+                <div className = { `${classes.footer} zoom-participants-footer` }>
+                    {showInviteButton && (
+                        <button
+                            className = 'zoom-participants-pill-btn'
+                            onClick = { onInvite }
+                            type = 'button'>
+                            Invite
+                        </button>
                     )}
-                    {showMoreActionsButton && (
+                    {showFooter && showMuteAllButton && (
+                        <button
+                            className = 'zoom-participants-pill-btn'
+                            onClick = { onMuteAll }
+                            type = 'button'>
+                            Mute All
+                        </button>
+                    )}
+                    {showFooter && showMoreActionsButton && (
                         <div className = { classes.footerMoreContainer }>
-                            <Button
-                                accessibilityLabel = { t('participantsPane.actions.moreModerationActions') }
-                                icon = { IconDotsHorizontal }
+                            <button
+                                className = 'zoom-participants-pill-btn'
                                 id = 'participants-pane-context-menu'
                                 onClick = { onToggleContext }
-                                type = { BUTTON_TYPES.SECONDARY } />
+                                type = 'button'>
+                                More
+                            </button>
                             <FooterContextMenu
                                 isOpen = { contextOpen }
                                 onDrawerClose = { onDrawerClose }
@@ -258,7 +324,7 @@ const ParticipantsPane = () => {
                     )}
                 </div>
             )}
-        </div>
+        </aside>
     );
 };
 

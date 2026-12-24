@@ -175,18 +175,23 @@ function ParticipantItem({
             size = { 32 } />
     );
 
+    const roleTags: string[] = [];
+
+    if (isModerator && !disableModeratorIndicator) {
+        roleTags.push('Host');
+    }
+    if (local) {
+        roleTags.push(youText || 'me');
+    }
+    const roleSuffix = roleTags.length > 0 ? `(${roleTags.join(', ')})` : '';
+
     const text = (
-        <>
-            <div className = { classes.nameContainer }>
-                <div className = { classes.name }>
-                    {displayName}
-                </div>
-                {local ? <span>&nbsp;({youText})</span> : null}
+        <div className = { classes.nameContainer }>
+            <div className = { classes.name }>
+                {displayName}
+                {roleSuffix && <span className = 'zoom-participant-role'>{roleSuffix}</span>}
             </div>
-            {isModerator && !disableModeratorIndicator && <div className = { classes.moderatorLabel }>
-                {t('videothumbnail.moderator')}
-            </div>}
-        </>
+        </div>
     );
 
     const audioIconData = audioMediaState ? AudioStateIcons[audioMediaState] : null;

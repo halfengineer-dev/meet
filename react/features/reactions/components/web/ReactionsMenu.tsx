@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { connect } from 'react-redux';
 import { makeStyles } from 'tss-react/mui';
@@ -16,7 +16,8 @@ import { addReactionToBuffer } from '../../actions.any';
 import { toggleReactionsMenuVisibility } from '../../actions.web';
 import {
     GIFS_MENU_HEIGHT_IN_OVERFLOW_MENU,
-    RAISE_HAND_ROW_HEIGHT, REACTIONS,
+    RAISE_HAND_ROW_HEIGHT,
+    REACTIONS,
     REACTIONS_MENU_HEIGHT_DRAWER,
     REACTIONS_MENU_HEIGHT_IN_OVERFLOW_MENU
 } from '../../constants';
@@ -66,6 +67,10 @@ interface IProps {
      */
     showRaisedHand?: boolean;
 }
+
+const TOP_ROW_KEYS = [ 'clap', 'like', 'laugh', 'surprised', 'love', 'party' ];
+const FEEDBACK_ROW_KEYS = [ 'yes', 'no', 'slower', 'faster', 'coffee' ];
+const EXTRA_EMOJI_KEYS = [ 'boo', 'silence' ];
 
 const useStyles = makeStyles<IProps>()((theme, props: IProps) => {
     const { parent, showRaisedHand, _isGifMenuVisible } = props;
@@ -123,37 +128,6 @@ const useStyles = makeStyles<IProps>()((theme, props: IProps) => {
     };
 });
 
-const _getReactionButtons = (dispatch: IStore['dispatch'], t: Function) => {
-    let modifierKey = 'Alt';
-
-    if (window.navigator?.platform) {
-        if (window.navigator.platform.indexOf('Mac') !== -1) {
-            modifierKey = '⌥';
-        }
-    }
-
-    return Object.keys(REACTIONS).map(key => {
-        /**
-         * Sends reaction message.
-         *
-         * @returns {void}
-         */
-        function doSendReaction() {
-            dispatch(addReactionToBuffer(key));
-            sendAnalytics(createReactionMenuEvent(key));
-        }
-
-        return (<ReactionButton
-            accessibilityLabel = { t(`toolbar.accessibilityLabel.${key}`) }
-            icon = { REACTIONS[key].emoji }
-            key = { key }
-            // eslint-disable-next-line react/jsx-no-bind
-            onClick = { doSendReaction }
-            toggled = { false }
-            tooltip = { `${t(`toolbar.${key}`)} (${modifierKey} + ${REACTIONS[key].shortcutChar})` } />);
-    });
-};
-
 const ReactionsMenu = (props: IProps) => {
     const {
         _dockToolbox,
@@ -162,12 +136,14 @@ const ReactionsMenu = (props: IProps) => {
         _raisedHand,
         dispatch,
         parent,
-        showRaisedHand = false
+        showRaisedHand = true
     } = props;
     const isInOverflowMenu
         = parent === IReactionsMenuParent.OverflowDrawer || parent === IReactionsMenuParent.OverflowMenu;
     const { classes, cx } = useStyles(props);
     const { t } = useTranslation();
+    const [ showMoreEmojis, setShowMoreEmojis ] = useState(false);
+    const [ isBeRightBack, setIsBeRightBack ] = useState(false);
 
     useEffect(() => {
         _dockToolbox(true);
@@ -177,51 +153,126 @@ const ReactionsMenu = (props: IProps) => {
         };
     }, []);
 
-    const _doToggleRaiseHand = useCallback(() => {
-        dispatch(raiseHand(!_raisedHand));
-    }, [ _raisedHand ]);
+    const _onSendReaction = useCallback((key: string) => {
+        dispatch(addReactionToBuffer(key));
+        sendAnalytics(createReactionMenuEvent(key));
+    }, [ dispatch ]);
 
     const _onToolbarToggleRaiseHand = useCallback(() => {
         sendAnalytics(createToolbarEvent(
             'raise.hand',
             { enable: !_raisedHand }));
-        _doToggleRaiseHand();
+        dispatch(raiseHand(!_raisedHand));
         dispatch(toggleReactionsMenuVisibility());
-    }, [ _raisedHand ]);
+    }, [ _raisedHand, dispatch ]);
 
-    const buttons = _getReactionButtons(dispatch, t);
+    const _onToggleBrb = useCallback(() => {
+        setIsBeRightBack(prev => !prev);
+        dispatch(addReactionToBuffer('brb'));
+        sendAnalytics(createReactionMenuEvent('brb'));
+        dispatch(toggleReactionsMenuVisibility());
+    }, [ dispatch ]);
 
-    if (_isGifEnabled) {
-        buttons.push(<GifsMenuButton parent = { parent } />);
-    }
+    const _onToggleMoreEmojis = useCallback(() => {
+        setShowMoreEmojis(prev => !prev);
+    }, []);
+
+    const _onSendFeedbackClick = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+        const key = e.currentTarget.dataset.reactionKey;
+
+        if (key) {
+            _onSendReaction(key);
+        }
+    }, [ _onSendReaction ]);
+
+    const topButtons = TOP_ROW_KEYS.map(key => (
+        <ReactionButton
+            accessibilityLabel = { key }
+            icon = { REACTIONS[key].emoji }
+            key = { key }
+            // eslint-disable-next-line react/jsx-no-bind
+            onClick = { () => _onSendReaction(key) }
+            toggled = { false }
+            tooltip = { key.charAt(0).toUpperCase() + key.slice(1) } />
+    ));
 
     return (
         <div
-            className = { cx('reactions-menu',
+            className = { cx(
+                'reactions-menu zoom-reactions-popover',
                 parent === IReactionsMenuParent.OverflowMenu && classes.reactionsMenuInOverflowMenu,
                 _isGifEnabled && 'with-gif',
-                isInOverflowMenu && `overflow ${classes.overflow}`) }>
+                isInOverflowMenu && `overflow ${classes.overflow}`
+            ) }>
             {_isGifEnabled && _isGifMenuVisible
                 && <GifsMenu
                     columns = { parent === IReactionsMenuParent.OverflowMenu ? 1 : undefined }
                     parent = { parent } />}
-            <div className = 'reactions-row'>
-                { buttons }
+
+            <div className = 'zoom-react-emoji-row'>
+                { topButtons }
+                {_isGifEnabled ? (
+                    <GifsMenuButton parent = { parent } />
+                ) : (
+                    <button
+                        aria-label = 'More reactions'
+                        className = { `zoom-react-more-btn${showMoreEmojis ? ' is-active' : ''}` }
+                        onClick = { _onToggleMoreEmojis }
+                        type = 'button'>
+                        •••
+                    </button>
+                )}
             </div>
-            {showRaisedHand && (
-                <div className = 'raise-hand-row'>
-                    <ReactionButton
-                        accessibilityLabel = { t('toolbar.accessibilityLabel.raiseHand') }
-                        icon = '✋'
-                        key = 'raisehand'
-                        label = {
-                            `${t(`toolbar.${_raisedHand ? 'lowerYourHand' : 'raiseYourHand'}`)}
-                                ${isInOverflowMenu ? '' : ' (R)'}`
-                        }
-                        onClick = { _onToolbarToggleRaiseHand }
-                        toggled = { true } />
+
+            {showMoreEmojis && (
+                <div className = 'zoom-react-emoji-row zoom-react-extra-row'>
+                    {EXTRA_EMOJI_KEYS.map(key => (
+                        <ReactionButton
+                            accessibilityLabel = { key }
+                            icon = { REACTIONS[key].emoji }
+                            key = { key }
+                            // eslint-disable-next-line react/jsx-no-bind
+                            onClick = { () => _onSendReaction(key) }
+                            toggled = { false }
+                            tooltip = { key.charAt(0).toUpperCase() + key.slice(1) } />
+                    ))}
                 </div>
             )}
+
+            <div className = 'zoom-react-feedback-row'>
+                {FEEDBACK_ROW_KEYS.map(key => (
+                    <button
+                        aria-label = { key }
+                        className = 'zoom-react-pill-btn'
+                        data-reaction-key = { key }
+                        key = { key }
+                        onClick = { _onSendFeedbackClick }
+                        title = { key.charAt(0).toUpperCase() + key.slice(1) }
+                        type = 'button'>
+                        <span className = 'zoom-react-pill-emoji'>{ REACTIONS[key].emoji }</span>
+                    </button>
+                ))}
+            </div>
+
+            {showRaisedHand && (
+                <button
+                    aria-label = { t('toolbar.accessibilityLabel.raiseHand') }
+                    className = { `zoom-react-full-btn${_raisedHand ? ' is-active' : ''}` }
+                    onClick = { _onToolbarToggleRaiseHand }
+                    type = 'button'>
+                    <span>✋</span>
+                    <span>{ _raisedHand ? 'Lower Hand' : 'Raise Hand' }</span>
+                </button>
+            )}
+
+            <button
+                aria-label = 'Be right back'
+                className = { `zoom-react-full-btn${isBeRightBack ? ' is-active' : ''}` }
+                onClick = { _onToggleBrb }
+                type = 'button'>
+                <span>⏳</span>
+                <span>Be right back</span>
+            </button>
         </div>
     );
 };

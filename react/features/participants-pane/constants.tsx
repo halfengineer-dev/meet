@@ -75,12 +75,13 @@ export const AudioStateIcons: { [key: string]: IStateIconData | null; } = {
         src: IconMic
     },
     [MEDIA_STATE.FORCE_MUTED]: {
-        color: '#E04757',
+        color: '#F25056',
         id: 'audioMuted',
         labelKey: 'participantsPane.indicators.audioForceMuted',
         src: IconMicSlash
     },
     [MEDIA_STATE.MUTED]: {
+        color: '#F25056',
         id: 'audioMuted',
         labelKey: 'participantsPane.indicators.audioMuted',
         src: IconMicSlash
@@ -97,12 +98,13 @@ export const AudioStateIcons: { [key: string]: IStateIconData | null; } = {
 export const VideoStateIcons: { [key: string]: IStateIconData | null; } = {
     [MEDIA_STATE.DOMINANT_SPEAKER]: null,
     [MEDIA_STATE.FORCE_MUTED]: {
-        color: '#E04757',
+        color: '#F25056',
         id: 'videoMuted',
         labelKey: 'participantsPane.indicators.videoForceMuted',
         src: IconVideoOff
     },
     [MEDIA_STATE.MUTED]: {
+        color: '#F25056',
         id: 'videoMuted',
         labelKey: 'participantsPane.indicators.videoMuted',
         src: IconVideoOff

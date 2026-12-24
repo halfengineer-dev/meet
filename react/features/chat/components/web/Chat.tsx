@@ -1,3 +1,4 @@
+import { Plus, Users } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { connect, useSelector } from 'react-redux';
 import { makeStyles } from 'tss-react/mui';
@@ -8,7 +9,6 @@ import { translate } from '../../../base/i18n/functions.web';
 import { IconInfo, IconMessage, IconShareDoc, IconSubtitles } from '../../../base/icons/svg';
 import { getLocalParticipant, getRemoteParticipants, isPrivateChatEnabledSelf } from '../../../base/participants/functions';
 import { FakeParticipant } from '../../../base/participants/types';
-import Select from '../../../base/ui/components/web/Select';
 import Tabs from '../../../base/ui/components/web/Tabs';
 import usePanelResize from '../../../base/ui/hooks/usePanelResize.web';
 import { arePollsDisabled } from '../../../conference/functions.any';
@@ -288,6 +288,8 @@ const Chat = ({
     const resizeEnabled = shouldEnableResize();
     const { classes, cx } = useStyles({ _isResizing, width: _width, isTouch, resizeEnabled });
     const [ editingMessage, setEditingMessage ] = useState<IMessage | undefined>();
+    const [ isRecipientMenuOpen, setIsRecipientMenuOpen ] = useState(false);
+    const [ isExpanded, setIsExpanded ] = useState(false);
     const maxChatWidth = useSelector(getChatMaxSize);
     const notifyTimestamp = useSelector((state: IReduxState) =>
         state['features/chat'].notifyPrivateRecipientsChangedTimestamp
@@ -405,14 +407,33 @@ const Chat = ({
     }, [ dispatch ]);
 
 
-    const onSelectedRecipientChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-        const selected = e.target.value;
-
+    const onSelectRecipient = useCallback((selected: string) => {
         if (selected === OPTION_GROUPCHAT) {
             dispatch(setPrivateMessageRecipient());
         } else {
             dispatch(setPrivateMessageRecipientById(selected));
         }
+        setIsRecipientMenuOpen(false);
+    }, [ dispatch ]);
+
+    const onSelectEveryone = useCallback(() => {
+        onSelectRecipient(OPTION_GROUPCHAT);
+    }, [ onSelectRecipient ]);
+
+    const onToggleRecipientMenu = useCallback(() => {
+        setIsRecipientMenuOpen(prev => !prev);
+    }, []);
+
+    const onRecipientOptionClick = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+        const val = e.currentTarget.dataset.recipientId;
+
+        if (val) {
+            onSelectRecipient(val);
+        }
+    }, [ onSelectRecipient ]);
+
+    const onToggleExpand = useCallback(() => {
+        setIsExpanded(prev => !prev);
     }, []);
 
     /**
@@ -423,6 +444,8 @@ const Chat = ({
      * @returns {ReactElement}
      */
     function renderChat() {
+        const isGroupChat = !privateMessageRecipient?.id;
+
         return (
             <>
                 {renderTabs()}
@@ -439,6 +462,67 @@ const Chat = ({
                     id = { `${ChatTabs.CHAT}-panel` }
                     role = 'tabpanel'
                     tabIndex = { 0 }>
+                    <div className = 'zoom-chat-recipients-bar'>
+                        <button
+                            className = { `zoom-chat-recipient-chip${isGroupChat ? ' is-active' : ''}` }
+                            onClick = { onSelectEveryone }
+                            type = 'button'>
+                            <span className = 'zoom-chat-recipient-circle'>
+                                <Users size = { 18 } />
+                            </span>
+                            <span className = 'zoom-chat-recipient-label'>Everyone</span>
+                        </button>
+
+                        {isPrivateChatAllowed && (
+                            <>
+                                <div className = 'zoom-chat-recipient-divider' />
+                                <div className = 'zoom-chat-new-wrap'>
+                                    <button
+                                        className = { `zoom-chat-recipient-chip${!isGroupChat ? ' is-active' : ''}` }
+                                        onClick = { onToggleRecipientMenu }
+                                        type = 'button'>
+                                        <span className = 'zoom-chat-recipient-circle zoom-chat-new-circle'>
+                                            {isGroupChat ? (
+                                                <Plus size = { 18 } />
+                                            ) : (
+                                                <span className = 'zoom-chat-dm-initials'>
+                                                    {(privateMessageRecipient?.name || 'DM').slice(0, 2).toUpperCase()}
+                                                </span>
+                                            )}
+                                        </span>
+                                        <span className = 'zoom-chat-recipient-label'>
+                                            {isGroupChat ? 'New chat' : privateMessageRecipient?.name}
+                                        </span>
+                                    </button>
+                                    {isRecipientMenuOpen && (
+                                        <div className = 'zoom-chat-recipient-popover'>
+                                            {options.map(opt => (
+                                                <button
+                                                    className = { `zoom-chat-recipient-option${
+                                                        (privateMessageRecipient?.id || OPTION_GROUPCHAT) === opt.value
+                                                            ? ' is-selected'
+                                                            : ''
+                                                    }` }
+                                                    data-recipient-id = { opt.value }
+                                                    key = { opt.value }
+                                                    onClick = { onRecipientOptionClick }
+                                                    type = 'button'>
+                                                    { opt.label }
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </div>
+
+                    <div className = 'zoom-chat-info-banner'>
+                        {isGroupChat
+                            ? 'Messages addressed to "Meeting Group Chat" will also appear in the meeting group chat'
+                            : `Private messages to ${privateMessageRecipient?.name} are only visible to you and them`}
+                    </div>
+
                     <MessageContainer
                         editingMessage = { editingMessage }
                         isVisible = { _focusedTab === ChatTabs.CHAT }
@@ -446,14 +530,6 @@ const Chat = ({
                         onCancelEdit = { onCancelEdit }
                         onEditMessage = { setEditingMessage } />
                     <MessageRecipient />
-                    {isPrivateChatAllowed && (
-                        <Select
-                            containerClassName = { cx(classes.privateMessageRecipientsList) }
-                            id = 'select-chat-recipient'
-                            onChange = { onSelectedRecipientChange }
-                            options = { options }
-                            value = { privateMessageRecipient?.id || OPTION_GROUPCHAT } />
-                    )}
                     <ChatInput
                         editingMessage = { editingMessage }
                         onCancelEdit = { onCancelEdit }
@@ -581,14 +657,16 @@ const Chat = ({
 
     return (
         _isOpen ? <div
-            className = { classes.container }
+            className = { `${classes.container} zoom-side-panel zoom-chat-panel${isExpanded ? ' is-expanded' : ''}` }
             id = 'sideToolbarContainer'
             onKeyDown = { onEscClick } >
             <ChatHeader
-                className = { cx('chat-header', classes.chatHeader) }
+                className = { cx('chat-header', classes.chatHeader, 'zoom-side-panel-header zoom-chat-header') }
                 isCCTabEnabled = { _isCCTabEnabled }
+                isExpanded = { isExpanded }
                 isPollsEnabled = { _isPollsEnabled }
-                onCancel = { onToggleChat } />
+                onCancel = { onToggleChat }
+                onToggleExpand = { onToggleExpand } />
             {_showNamePrompt
                 ? <DisplayNameForm
                     isCCTabEnabled = { _isCCTabEnabled }

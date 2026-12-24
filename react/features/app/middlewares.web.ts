@@ -34,6 +34,7 @@ import '../whiteboard/middleware.web';
 import '../collab-whiteboard/middleware.web';
 import '../file-sharing/middleware.web';
 import '../custom-panel/middleware.web';
+import '../host-tools/middleware.web';
 import '../auth/middleware';
 
 import './middlewares.any';

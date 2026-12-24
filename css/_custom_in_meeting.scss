@@ -1,0 +1,1342 @@
+/* ============================================================================
+   Zoom-Style In-Meeting Web View Redesign
+   ============================================================================ */
+
+.zoom-toolbar-label {
+    display: none;
+}
+
+#layout_wrapper.zoom-layout-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background-color: #1A1A1C;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.zoom-meeting-workspace {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    position: relative;
+    background-color: #232325;
+}
+
+.zoom-layout-wrapper #videoconference_page {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    position: relative;
+    background-color: #232325;
+}
+
+.zoom-layout-wrapper #largeVideoContainer {
+    background-color: #232325 !important;
+}
+
+.zoom-layout-wrapper #largeVideoBackgroundContainer {
+    display: none !important;
+}
+
+.zoom-layout-wrapper #dominantSpeaker .dynamic-shadow {
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.75) !important;
+}
+
+/* ---------- Top Info Bar & View Switcher ---------- */
+
+.zoom-topbar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 255;
+    pointer-events: none;
+}
+
+.zoom-topbar-left,
+.zoom-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    min-width: 0;
+}
+
+.zoom-topbar-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.zoom-meeting-info-wrap {
+    position: relative;
+}
+
+.zoom-meeting-title-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(24, 24, 26, 0.68);
+    backdrop-filter: blur(8px);
+    color: #F4F4F5;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    max-width: 340px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover,
+    &.is-open {
+        background: rgba(38, 38, 42, 0.9);
+        border-color: rgba(255, 255, 255, 0.18);
+    }
+}
+
+.zoom-info-icon {
+    color: #D4D4D8;
+    flex-shrink: 0;
+}
+
+.zoom-info-shield {
+    color: #22C55E;
+    flex-shrink: 0;
+}
+
+.zoom-info-lock {
+    color: #F59E0B;
+    flex-shrink: 0;
+}
+
+.zoom-meeting-title-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zoom-meeting-info-popover {
+    position: absolute;
+    top: 38px;
+    left: 0;
+    width: 320px;
+    padding: 16px;
+    background: #1E1E20;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    color: #F4F4F5;
+    z-index: 400;
+}
+
+.zoom-info-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.zoom-info-popover-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #FFFFFF;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.zoom-info-badge-green {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.15);
+    color: #4ADE80;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.zoom-info-popover-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 14px;
+}
+
+.zoom-info-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+}
+
+.zoom-info-label {
+    color: #9CA3AF;
+    flex-shrink: 0;
+}
+
+.zoom-info-value {
+    color: #F4F4F5;
+    font-weight: 500;
+    text-align: right;
+    word-break: break-all;
+}
+
+.zoom-info-link {
+    color: #60A5FA;
+    font-size: 12px;
+}
+
+.zoom-info-copy-btn {
+    width: 100%;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #2C2C30;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+        background: #38383D;
+    }
+}
+
+.zoom-view-btn,
+.zoom-fullscreen-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(24, 24, 26, 0.68);
+    backdrop-filter: blur(8px);
+    color: #F4F4F5;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+        background: rgba(44, 44, 48, 0.9);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    &.is-active {
+        background: rgba(14, 113, 235, 0.25);
+        border-color: rgba(96, 165, 250, 0.5);
+    }
+}
+
+.zoom-fullscreen-btn {
+    width: 30px;
+    padding: 0;
+}
+
+/* ---------- Zoom Bottom Control Bar ---------- */
+
+.zoom-layout-wrapper #new-toolbox.zoom-toolbox {
+    position: relative !important;
+    bottom: 0 !important;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 64px;
+    min-height: 64px;
+    flex-shrink: 0;
+    background-color: #1A1A1C !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    pointer-events: all;
+    z-index: 310;
+
+    &.shift-up .toolbox-content {
+        margin-bottom: 0;
+    }
+
+    .toolbox-content {
+        margin-bottom: 0 !important;
+        height: 100%;
+        width: 100%;
+        pointer-events: all;
+    }
+
+    .toolbox-content-wrapper {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        border-radius: 0;
+        background: transparent;
+
+        &::after {
+            display: none;
+        }
+    }
+
+    .toolbox-content-items.zoom-toolbox-items {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0 14px;
+        background: transparent !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        box-sizing: border-box;
+
+        > .zoom-toolbox-group {
+            margin-right: 0;
+        }
+    }
+
+    .zoom-toolbox-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .zoom-toolbox-center {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+
+        @media (max-width: 880px) {
+            position: static;
+            transform: none;
+        }
+    }
+
+    .toolbox-button,
+    .zoom-toolbar-btn {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 56px;
+        height: 50px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        color: #E4E4E7;
+        gap: 3px;
+        line-height: 1 !important;
+        border: 1.5px solid transparent;
+        box-sizing: border-box;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+    }
+
+    .toolbox-icon {
+        width: auto !important;
+        height: 22px !important;
+        min-height: 22px;
+        border-radius: 0 !important;
+        background: transparent !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        padding: 0;
+
+        &:hover,
+        &:active,
+        &.toggled {
+            background: transparent !important;
+        }
+
+        svg {
+            width: 20px;
+            height: 20px;
+        }
+    }
+
+    .zoom-toolbar-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 13px;
+        color: #D4D4D8;
+        white-space: nowrap;
+        letter-spacing: 0.01em;
+    }
+
+    /* Audio & Video muted icons turn red like Zoom */
+    .zoom-toolbox-left .toolbox-icon.toggled svg {
+        fill: #F25056 !important;
+        color: #F25056 !important;
+    }
+
+    /* Active highlight border on React / Participants / Chat / Host tools / More */
+    .zoom-toolbox-center .toolbox-button[aria-pressed='true']:not([aria-label*='share']),
+    .zoom-toolbox-center .toolbox-button[aria-expanded='true'],
+    .zoom-toolbox-center .zoom-toolbar-btn.zoom-btn-active {
+        background-color: rgba(255, 255, 255, 0.11);
+        border-color: rgba(255, 255, 255, 0.72);
+    }
+
+    /* Active Screen Share turns green like Zoom */
+    .zoom-share-active.toolbox-icon svg,
+    .toolbox-icon.zoom-share-active svg {
+        fill: #22C55E !important;
+        color: #22C55E !important;
+    }
+
+    /* More button circular outline look */
+    .zoom-more-icon {
+        width: 22px !important;
+        height: 22px !important;
+        border: 1.5px solid #D4D4D8;
+        border-radius: 50% !important;
+
+        svg {
+            width: 14px !important;
+            height: 14px !important;
+        }
+    }
+
+    /* Up-chevron settings arrows on Audio, Video, Share */
+    .settings-button-container {
+        display: inline-flex;
+        align-items: center;
+        position: relative;
+        padding-right: 14px;
+        border-radius: 8px;
+        transition: background-color 0.15s ease;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.06);
+        }
+
+        .toolbox-button {
+            min-width: 48px;
+            padding: 4px 6px;
+
+            &:hover {
+                background-color: transparent;
+            }
+        }
+    }
+
+    .settings-button-small-icon,
+    .settings-button-small-icon-container {
+        position: absolute;
+        top: 6px;
+        right: 2px;
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        background: transparent !important;
+        box-shadow: none !important;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.14) !important;
+
+            svg {
+                fill: #FFFFFF !important;
+            }
+        }
+
+        svg {
+            width: 12px !important;
+            height: 12px !important;
+            fill: #A1A1AA !important;
+        }
+    }
+
+    .settings-button-small-icon-container .settings-button-small-icon {
+        position: relative;
+        top: 0;
+        right: 0;
+    }
+
+    /* Participants inline count & Chat unread badge */
+    .zoom-participants-btn-wrap {
+        position: relative;
+
+        > span:last-child {
+            position: static !important;
+            background: transparent !important;
+            color: #F4F4F5 !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            min-width: auto !important;
+            height: auto !important;
+            padding: 0 !important;
+            margin-left: -14px;
+            pointer-events: none;
+        }
+    }
+
+    .zoom-participants-btn-wrap {
+        display: inline-flex;
+        align-items: center;
+
+        .toolbox-icon {
+            padding-right: 12px;
+        }
+
+        > span:last-child {
+            position: absolute !important;
+            top: 6px !important;
+            right: 7px !important;
+            margin-left: 0;
+        }
+    }
+
+    .toolbar-button-with-badge .badge-round {
+        top: 2px;
+        right: 6px;
+        bottom: auto;
+        min-width: 16px;
+        height: 16px;
+        line-height: 16px;
+        font-size: 10px;
+        background-color: #0E71EB;
+    }
+
+    /* Right End Button */
+    .zoom-toolbox-right {
+        .toolbox-button {
+            min-width: 54px;
+            height: 50px;
+            padding: 4px 12px;
+            border-radius: 8px;
+
+            &:hover {
+                background-color: rgba(225, 45, 77, 0.16);
+            }
+        }
+
+        div.hangup-button,
+        div.hangup-menu-button {
+            background-color: transparent !important;
+
+            &:hover,
+            &:active {
+                background-color: transparent !important;
+            }
+
+            svg {
+                width: 22px !important;
+                height: 22px !important;
+                fill: #E12D4D !important;
+            }
+        }
+    }
+}
+
+.zoom-raised-hand-dot {
+    position: absolute;
+    top: -4px;
+    right: -10px;
+    font-size: 11px;
+    line-height: 1;
+}
+
+/* ---------- Zoom Share Options Popover ---------- */
+
+.zoom-share-popover {
+    min-width: 220px;
+    padding: 6px;
+    background: #242426;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 8px;
+}
+
+.zoom-share-popover-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #F4F4F5;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+}
+
+.zoom-share-popover-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 4px 6px;
+}
+
+/* ---------- Zoom React Popover (Screenshot 4) ---------- */
+
+.reactions-menu.zoom-reactions-popover {
+    width: 312px !important;
+    background: #242426 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px !important;
+    padding: 12px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+
+    .zoom-react-emoji-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+
+        .toolbox-button {
+            margin: 0 !important;
+            min-width: 38px !important;
+            height: 38px !important;
+            padding: 0 !important;
+        }
+
+        .toolbox-icon {
+            width: 38px !important;
+            height: 38px !important;
+            border-radius: 8px !important;
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.1) !important;
+            }
+        }
+    }
+
+    .zoom-react-more-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        color: #D4D4D8;
+        font-size: 13px;
+        letter-spacing: 1px;
+        cursor: pointer;
+
+        &:hover,
+        &.is-active {
+            background: rgba(255, 255, 255, 0.1);
+            color: #FFFFFF;
+        }
+    }
+
+    .zoom-react-feedback-row {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+    }
+
+    .zoom-react-pill-btn {
+        height: 36px;
+        border-radius: 8px;
+        border: none;
+        background: #333337;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        transition: background-color 0.15s ease;
+
+        &:hover {
+            background: #404046;
+        }
+    }
+
+    .zoom-react-full-btn {
+        width: 100%;
+        height: 38px;
+        border-radius: 8px;
+        border: none;
+        background: #333337;
+        color: #FFFFFF;
+        font-size: 13.5px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+
+        &:hover {
+            background: #404046;
+        }
+
+        &.is-active {
+            background: #0E71EB;
+        }
+    }
+}
+
+/* ---------- Docked Right-Hand Side Panels (Participants, Chat, Host Tools) ---------- */
+
+.zoom-side-panel {
+    width: 340px !important;
+    height: calc(100% - 16px) !important;
+    margin: 8px 8px 8px 0 !important;
+    background-color: #1E1E20 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    color: #F4F4F5;
+    box-sizing: border-box;
+    transition: width 0.16s ease-in-out;
+
+    &.is-expanded {
+        width: 440px !important;
+    }
+
+    @media (max-width: 580px) {
+        position: fixed !important;
+        inset: 0 0 64px 0 !important;
+        width: 100% !important;
+        height: calc(100dvh - 64px) !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        z-index: 320 !important;
+    }
+}
+
+.zoom-side-panel-header {
+    height: 48px !important;
+    min-height: 48px;
+    padding: 0 12px !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    box-sizing: border-box;
+}
+
+.zoom-side-panel-header-left {
+    display: flex;
+    align-items: center;
+    min-width: 52px;
+}
+
+.zoom-side-panel-title {
+    margin: 0;
+    flex: 1;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: #FFFFFF;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.zoom-side-panel-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 52px;
+}
+
+.zoom-panel-icon-btn,
+.zoom-panel-back-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: #A1A1AA;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover,
+    &.is-active {
+        background: rgba(255, 255, 255, 0.1);
+        color: #FFFFFF;
+    }
+}
+
+.zoom-panel-back-btn {
+    background: #2C2C30;
+    color: #F4F4F5;
+}
+
+/* ---------- Participants Panel (Screenshot 2) ---------- */
+
+.zoom-participants-panel {
+    .zoom-participant-role {
+        color: #A1A1AA;
+        font-weight: 400;
+        margin-left: 2px;
+    }
+}
+
+.zoom-participants-footer {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between !important;
+    gap: 8px;
+    padding: 12px 14px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+
+    > *:not(:last-child) {
+        margin-right: 0 !important;
+    }
+}
+
+.zoom-participants-pill-btn {
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: none;
+    background: #2D2D31;
+    color: #F4F4F5;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+        background: #3A3A40;
+    }
+}
+
+/* ---------- Chat Panel (Screenshot 3) ---------- */
+
+.zoom-chat-panel {
+    .zoom-chat-header {
+        justify-content: space-between;
+    }
+
+    .zoom-chat-header-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .zoom-chat-header-icon {
+        color: #A1A1AA;
+        flex-shrink: 0;
+    }
+
+    .zoom-chat-header-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #FFFFFF;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .zoom-chat-recipients-bar {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 16px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
+    }
+
+    .zoom-chat-recipient-chip {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        background: transparent;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        color: #A1A1AA;
+
+        &.is-active {
+            color: #FFFFFF;
+
+            .zoom-chat-recipient-circle {
+                background: #343439;
+                box-shadow: 0 0 0 2px #1E1E20, 0 0 0 3.5px #E4E4E7;
+            }
+        }
+    }
+
+    .zoom-chat-recipient-circle {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #2D2D31;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #F4F4F5;
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .zoom-chat-recipient-label {
+        font-size: 11.5px;
+        font-weight: 500;
+        max-width: 70px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .zoom-chat-recipient-divider {
+        width: 1px;
+        height: 36px;
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .zoom-chat-new-wrap {
+        position: relative;
+    }
+
+    .zoom-chat-dm-initials {
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .zoom-chat-recipient-popover {
+        position: absolute;
+        top: 68px;
+        left: 0;
+        min-width: 190px;
+        max-height: 220px;
+        overflow-y: auto;
+        padding: 6px;
+        background: #27272A;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 10px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+        z-index: 420;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .zoom-chat-recipient-option {
+        padding: 8px 10px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: #F4F4F5;
+        font-size: 13px;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        &.is-selected {
+            background: rgba(14, 113, 235, 0.25);
+            color: #93C5FD;
+            font-weight: 600;
+        }
+    }
+
+    .zoom-chat-info-banner {
+        padding: 12px 18px 4px;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.45;
+        color: #8E8E93;
+        flex-shrink: 0;
+    }
+
+    #chat-conversation-container {
+        flex: 1;
+        height: auto !important;
+        min-height: 0;
+    }
+
+    .zoom-chat-input-wrap {
+        padding: 8px 12px 10px !important;
+        flex-shrink: 0;
+    }
+
+    .zoom-chat-composer {
+        display: flex;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        background: #27272A;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 8px 10px 8px;
+        gap: 6px;
+
+        .zoom-chat-textarea-wrap {
+            margin-right: 0 !important;
+            width: 100%;
+
+            > div,
+            textarea,
+            input {
+                background: transparent !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 2px 4px !important;
+                color: #F4F4F5 !important;
+                font-size: 13px !important;
+            }
+        }
+    }
+
+    .zoom-chat-composer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .zoom-chat-composer-tools {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .zoom-chat-tool-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        border: none;
+        background: transparent;
+        color: #A1A1AA;
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+
+        &:hover,
+        &.is-active {
+            background: rgba(255, 255, 255, 0.08);
+            color: #FFFFFF;
+        }
+    }
+
+    .zoom-chat-send-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        border: none;
+        background: #3A3A3E;
+        color: #71717A;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: default;
+        transition: background-color 0.15s ease, color 0.15s ease;
+
+        &.is-ready {
+            background: #0E71EB;
+            color: #FFFFFF;
+            cursor: pointer;
+
+            &:hover {
+                background: #1A7FF5;
+            }
+        }
+    }
+
+    .zoom-chat-privacy-wrap {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        margin-top: 8px;
+    }
+
+    .zoom-chat-privacy-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: none;
+        background: transparent;
+        color: #8E8E93;
+        font-size: 12px;
+        cursor: pointer;
+
+        &:hover {
+            color: #D4D4D8;
+        }
+    }
+
+    .zoom-chat-privacy-popover {
+        position: absolute;
+        bottom: 24px;
+        left: 8px;
+        right: 8px;
+        padding: 10px 12px;
+        background: #27272A;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        color: #E4E4E7;
+        font-size: 12px;
+        line-height: 1.4;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        z-index: 420;
+    }
+}
+
+/* ---------- Host Tools & Share Sub-Panel (Screenshots 5 & 6) ---------- */
+
+.zoom-host-tools-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.zoom-host-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.zoom-host-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.zoom-host-section-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: #9CA3AF;
+}
+
+.zoom-host-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 2px 0;
+}
+
+.zoom-host-pill-btn {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: none;
+    background: #2E2E32;
+    color: #F4F4F5;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover {
+        background: #3A3A40;
+    }
+}
+
+.zoom-host-row,
+.zoom-host-nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 30px;
+    width: 100%;
+    padding: 2px 0;
+    background: transparent;
+    border: none;
+    color: #F4F4F5;
+    text-align: left;
+}
+
+.zoom-host-nav-row {
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 6px 4px;
+    margin: 0 -4px;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.05);
+    }
+}
+
+.zoom-host-row-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.zoom-host-row-icon {
+    color: #D4D4D8;
+    flex-shrink: 0;
+}
+
+.zoom-host-row-label {
+    font-size: 13.5px;
+    font-weight: 400;
+    color: #F4F4F5;
+}
+
+.zoom-host-chevron {
+    color: #A1A1AA;
+    flex-shrink: 0;
+}
+
+.zoom-switch {
+    width: 38px;
+    height: 22px;
+    border-radius: 999px;
+    border: none;
+    background: #52525B;
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease;
+
+    &.is-checked {
+        background: #0E71EB;
+    }
+
+    &.is-disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+}
+
+.zoom-switch-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.zoom-switch.is-checked .zoom-switch-thumb {
+    transform: translateX(16px);
+}
+
+.zoom-host-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.zoom-host-field-label {
+    font-size: 13px;
+    font-weight: 400;
+    color: #F4F4F5;
+}
+
+.zoom-host-select-wrap {
+    position: relative;
+}
+
+.zoom-host-select {
+    width: 100%;
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #28282C;
+    color: #F4F4F5;
+    font-size: 13px;
+    padding: 0 34px 0 12px;
+    appearance: none;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+}
+
+.zoom-host-select-arrow {
+    position: absolute;
+    right: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #A1A1AA;
+    pointer-events: none;
+}
+
+.zoom-host-subcard {
+    background: #27272A;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.zoom-host-hint {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #9CA3AF;
+}
+
+.zoom-host-notes-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #27272A;
+    color: #F4F4F5;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 12px;
+    resize: vertical;
+
+    &:focus {
+        outline: none;
+        border-color: #0E71EB;
+    }
+}
