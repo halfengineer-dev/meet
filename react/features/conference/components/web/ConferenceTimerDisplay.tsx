@@ -3,17 +3,24 @@ import { makeStyles } from 'tss-react/mui';
 
 import { IDisplayProps } from '../ConferenceTimer';
 
-const useStyles = makeStyles()(theme => {
+const useStyles = makeStyles()(() => {
     return {
         timer: {
-            ...theme.typography.labelRegular,
-            color: theme.palette.conferenceTimerText,
-            padding: '6px 8px',
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            height: '30px',
+            padding: '0 10px',
+            borderRadius: '8px',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            backgroundColor: 'rgba(24, 24, 26, 0.68)',
+            backdropFilter: 'blur(8px)',
+            color: '#E4E4E7',
+            fontSize: '12.5px',
+            fontWeight: 500,
+            fontVariantNumeric: 'tabular-nums',
+            lineHeight: '16px',
             boxSizing: 'border-box',
-            height: '28px',
-            borderRadius: `0 ${theme.shape.borderRadius}px ${theme.shape.borderRadius}px 0`,
-            marginRight: '2px',
+            whiteSpace: 'nowrap',
 
             '@media (max-width: 300px)': {
                 display: 'none'

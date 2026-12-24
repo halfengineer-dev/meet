@@ -27,6 +27,7 @@ import { setFullScreen } from '../../../toolbox/actions.web';
 import { toggleTileView } from '../../../video-layout/actions.any';
 import { shouldDisplayTileView } from '../../../video-layout/functions.any';
 import VisitorsCountLabel from '../../../visitors/components/web/VisitorsCountLabel';
+import ConferenceTimer from '../ConferenceTimer';
 
 import RaisedHandsCountLabel from './RaisedHandsCountLabel';
 
@@ -45,6 +46,8 @@ const ZoomTopBar: React.FC = () => {
     const fullScreen = useSelector((state: IReduxState) => Boolean(state['features/toolbox']?.fullScreen));
     const participantCount = useSelector(getParticipantCount);
     const timerActive = useSelector(isTimeTimerVisible);
+    const hideConferenceTimer = useSelector((state: IReduxState) =>
+        Boolean(state['features/base/config']?.hideConferenceTimer));
 
     const [ infoOpen, setInfoOpen ] = useState(false);
     const [ copied, setCopied ] = useState(false);
@@ -158,7 +161,7 @@ const ZoomTopBar: React.FC = () => {
                 </div>
 
                 <div className = 'zoom-topbar-badges'>
-                    {timerActive && <TimeTimerPill />}
+                    {timerActive ? <TimeTimerPill /> : (!hideConferenceTimer && <ConferenceTimer />)}
                     <RecordingLabel mode = { JitsiRecordingConstants.mode.FILE } />
                     <RecordingLabel mode = { JitsiRecordingConstants.mode.STREAM } />
                     <TranscribingLabel />
