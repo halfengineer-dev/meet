@@ -23,10 +23,12 @@ import {
     CONFERENCE_JOINED,
     CONFERENCE_JOIN_IN_PROGRESS,
     CONFERENCE_LEFT,
+    CONFERENCE_WILL_LEAVE,
     KICKED_OUT
 } from './actionTypes';
 import { TRIGGER_READY_TO_CLOSE_REASONS } from './constants';
 import { processDestroyConferenceEvent } from './functions';
+import { emitLifecycleDiagnostic } from './lifecycleDiagnostics.web';
 import logger from './logger';
 import './middleware.any';
 
@@ -191,8 +193,12 @@ MiddlewareRegistry.register(store => next => action => {
 
         break;
     }
+    case CONFERENCE_WILL_LEAVE:
+        emitLifecycleDiagnostic('CONFERENCE_DISPOSE_REQUESTED', getState());
+        break;
     case CONFERENCE_LEFT:
     case KICKED_OUT:
+        emitLifecycleDiagnostic('CONFERENCE_DISPOSED', getState());
         releaseScreenLock();
         stopMediaRecovery();
         document.removeEventListener('visibilitychange', onVisibilityChange);

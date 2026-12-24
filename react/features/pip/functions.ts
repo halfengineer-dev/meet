@@ -2,6 +2,7 @@ import { IReduxState, IStore } from '../app/types';
 import { AVATAR_DEFAULT_BACKGROUND_COLOR } from '../base/avatar/components/web/styles';
 import { getAvatarColor, getInitials } from '../base/avatar/functions';
 import { leaveConference } from '../base/conference/actions';
+import { emitLifecycleDiagnostic } from '../base/conference/lifecycleDiagnostics.web';
 import { browser } from '../base/lib-jitsi-meet';
 import { IParticipant } from '../base/participants/types';
 import { getUserSelectedConfigValue } from '../base/settings/functions.any';
@@ -18,7 +19,8 @@ import logger from './logger';
 import {
     ExtendedMediaSessionAction,
     ExtendedMediaSessionActionHandler,
-    IMediaSessionState
+    IMediaSessionState,
+    IWebKitPictureInPictureVideoElement
 } from './types';
 
 /**
@@ -371,13 +373,14 @@ export async function renderAvatarOnCanvas(
 
 /**
  * Requests picture-in-picture mode for the pip video element.
+ * Supports both standard Video PiP and WebKit presentation-mode PiP (iOS/macOS Safari).
  *
  * NOTE: Called by Electron main process with userGesture: true.
  *
  * @returns {void}
  */
 export function requestPictureInPicture() {
-    const video = document.getElementById('pipVideo') as HTMLVideoElement;
+    const video = document.getElementById('pipVideo') as IWebKitPictureInPictureVideoElement | null;
 
     if (!video) {
         logger.error('PiP video element (#pipVideo) not found');
@@ -385,77 +388,62 @@ export function requestPictureInPicture() {
 
         return;
     }
-    if (document.pictureInPictureElement) {
+
+    const supportsWebKitPiP = browser.isWebKitBased()
+        && typeof video.webkitSupportsPresentationMode === 'function'
+        && typeof video.webkitSetPresentationMode === 'function'
+        && video.webkitSupportsPresentationMode('picture-in-picture');
+
+    if (document.pictureInPictureElement || video.webkitPresentationMode === 'picture-in-picture') {
         logger.warn('Already in PiP mode');
         pipRequestPending = false;
 
         return;
     }
 
+    const triggerPiPEntry = () => {
+        if (supportsWebKitPiP) {
+            try {
+                if (video.paused && video.srcObject) {
+                    video.play().catch(err => {
+                        logger.warn('Play before WebKit PiP rejected:', err?.message || err);
+                    });
+                }
+                video.webkitSetPresentationMode?.('picture-in-picture');
+                logger.debug('video.webkitSetPresentationMode("picture-in-picture") called');
+            } catch (err: any) {
+                logger.error(`Error while requesting WebKit PiP: ${err?.message || err}`);
+            } finally {
+                pipRequestPending = false;
+            }
+
+            return;
+        }
+
+        logger.debug(`Calling video.requestPictureInPicture(), readyState=${video.readyState}`);
+
+        video.requestPictureInPicture().then(() => {
+            logger.debug('video.requestPictureInPicture() succeeded');
+        }).catch((err: Error) => {
+            logger.error(`Error while requesting PiP: ${err.message}`);
+        }).finally(() => {
+            pipRequestPending = false;
+        });
+    };
+
     // Check if video metadata is loaded.
     // readyState >= 1 (HAVE_METADATA) means video dimensions are available.
     if (video.readyState < 1) {
         logger.warn('Video metadata not loaded yet, waiting...');
 
-        // Two known limitations of this deferred request, deliberately not handled for now:
-        //
-        // 1. 'loadedmetadata' may never fire (e.g. the avatar image fetch stalls forever, so the
-        //    canvas captureStream(0) never produces a frame, or a video track never delivers a
-        //    frame). pipRequestPending then stays true and PiP is blocked until page reload.
-        //    If reports of a permanently dead PiP button ever come in, bound the wait:
-        //
-        //        const onMetadata = () => {
-        //            clearTimeout(timer);
-        //            // ...existing requestPictureInPicture() logic...
-        //        };
-        //        const timer = setTimeout(() => {
-        //            video.removeEventListener('loadedmetadata', onMetadata);
-        //            logger.warn('Timed out waiting for video metadata, resetting PiP request state.');
-        //            pipRequestPending = false;
-        //        }, 5000);
-        //        video.addEventListener('loadedmetadata', onMetadata, { once: true });
-        //
-        // 2. TODO: In browsers, by the time 'loadedmetadata' fires the click's transient activation
-        //    has expired, so requestPictureInPicture() below rejects with NotAllowedError and the
-        //    click fails silently; clicking again once media is flowing works. This only happens
-        //    when the click lands in a readyState < 1 window: the brief moment right after mount,
-        //    the ~100ms srcObject swap when the large-video participant changes or the camera is
-        //    toggled, or while a slow avatar image fetch delays the first canvas frame — so it is
-        //    rare in practice. Revisit if it shows up in reports (e.g. a short bounded wait within
-        //    the activation window). The Electron flow is unaffected: it requests PiP from the main
-        //    process with userGesture: true, and its behavior here is pre-existing.
         video.addEventListener('loadedmetadata', () => {
-            logger.debug(`Calling video.requestPictureInPicture(), readyState=${video.readyState}`);
-
-            video.requestPictureInPicture().then(() => {
-                logger.debug('video.requestPictureInPicture() succeeded');
-            }).catch((err: Error) => {
-                logger.error(`Error while requesting PiP after metadata loaded: ${err.message}`);
-            }).finally(() => {
-                // Currently Electron will only pass the requests and execute requestPictureInPicture but
-                // if the code there becomes more complicated it is worth considering to change the implementation
-                // to handle errors on the Electron side to prevent the scenario where the code in Electron fails
-                // and the this flag is not reset. This would prevent PiP for ever displaying again.
-                pipRequestPending = false;
-            });
+            triggerPiPEntry();
         }, { once: true });
 
         return;
     }
 
-    logger.debug(`Calling video.requestPictureInPicture(), readyState=${video.readyState}`);
-
-    video.requestPictureInPicture().then(() => {
-        logger.debug('video.requestPictureInPicture() succeeded');
-    }).catch((err: Error) => {
-        logger.error(`Error while requesting PiP: ${err.message}`);
-    }).finally(() => {
-        // Currently Electron will only pass the requests and execute requestPictureInPicture but
-        // if the code there becomes more complicated it is worth considering to change the implementation
-        // to handle errors on the Electron side to prevent the scenario where the code in Electron fails
-        // and the this flag is not reset. This would prevent PiP for ever displaying again.
-        pipRequestPending = false;
-    });
+    triggerPiPEntry();
 }
 
 /**
@@ -472,6 +460,12 @@ export function enterVideoPiP(videoElement: HTMLVideoElement | undefined | null)
         return;
     }
 
+    const webKitVideo = videoElement as IWebKitPictureInPictureVideoElement;
+    const supportsWebKitPiP = browser.isWebKitBased()
+        && typeof webKitVideo.webkitSupportsPresentationMode === 'function'
+        && typeof webKitVideo.webkitSetPresentationMode === 'function'
+        && webKitVideo.webkitSupportsPresentationMode('picture-in-picture');
+
     // Check if a PiP request is already pending or PiP is already active.
     if (pipRequestPending) {
         logger.debug('PiP request already pending, skipping duplicate request');
@@ -479,26 +473,32 @@ export function enterVideoPiP(videoElement: HTMLVideoElement | undefined | null)
         return;
     }
 
-    if (document.pictureInPictureElement) {
+    if (document.pictureInPictureElement || webKitVideo.webkitPresentationMode === 'picture-in-picture') {
         logger.debug('PiP already active, skipping request');
 
         return;
     }
 
-    // Check if PiP is supported.
-    if (!('pictureInPictureEnabled' in document)) {
-        logger.error('Picture-in-Picture is not supported in this browser');
+    // Check if PiP is supported (either standard Video PiP or WebKit presentation mode).
+    if (!supportsWebKitPiP) {
+        if (!('pictureInPictureEnabled' in document)) {
+            logger.error('Picture-in-Picture is not supported in this browser');
 
-        return;
-    }
+            return;
+        }
 
-    if (document.pictureInPictureEnabled === false) {
-        logger.error('Picture-in-Picture is disabled');
+        if (document.pictureInPictureEnabled === false) {
+            logger.error('Picture-in-Picture is disabled');
 
-        return;
+            return;
+        }
     }
 
     try {
+        emitLifecycleDiagnostic('PIP_ENTER_REQUESTED', undefined, {
+            api: supportsWebKitPiP ? 'webkitPresentationMode' : 'requestPictureInPicture'
+        });
+
         // In Electron, use postMessage to request PiP from main process.
         // This bypasses the transient activation requirement by executing
         // requestPictureInPicture with userGesture: true in the main process.

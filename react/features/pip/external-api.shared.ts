@@ -58,10 +58,12 @@ export function isPiPSupportedByBrowser(): boolean {
 
     if (typeof document !== 'undefined') {
         const probeVideo = document.createElement('video') as HTMLVideoElement & {
+            webkitSetPresentationMode?: (mode: string) => void;
             webkitSupportsPresentationMode?: (mode: string) => boolean;
         };
 
         return typeof probeVideo.webkitSupportsPresentationMode === 'function'
+            && typeof probeVideo.webkitSetPresentationMode === 'function'
             && probeVideo.webkitSupportsPresentationMode('picture-in-picture');
     }
 

@@ -4,6 +4,7 @@ import { makeStyles } from 'tss-react/mui';
 
 import { IReduxState, IStore } from '../../app/types';
 import { getAvatarFont, getAvatarInitialsColor } from '../../base/avatar/components/web/styles';
+import { emitLifecycleDiagnostic } from '../../base/conference/lifecycleDiagnostics.web';
 import { isMobileBrowser } from '../../base/environment/utils';
 import { browser } from '../../base/lib-jitsi-meet';
 import { getLocalParticipant, getParticipantDisplayName } from '../../base/participants/functions';
@@ -153,6 +154,8 @@ const PiPVideoElement: React.FC = () => {
         if (!videoElement) {
             return;
         }
+
+        videoElement.setAttribute('webkit-playsinline', 'true');
 
         const previousTrack = previousTrackRef.current;
         let republishInterval: number | undefined;
@@ -311,6 +314,10 @@ const PiPVideoElement: React.FC = () => {
                             // Playback recovery below handles resume once in PiP.
                         });
                     }
+                    emitLifecycleDiagnostic('PIP_ENTER_REQUESTED', undefined, {
+                        api: 'webkitPresentationMode',
+                        trigger: 'background_visibilitychange'
+                    });
                     videoElement.webkitSetPresentationMode?.('picture-in-picture');
                 } else if (videoElement.paused && videoElement.srcObject) {
                     void videoElement.play()

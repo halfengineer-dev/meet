@@ -36,7 +36,7 @@ import {
     getTrackByJitsiTrack, isUserInteractionRequiredForUnmute, logTracksForParticipant,
     setTrackMuted
 } from './functions.web';
-import { notifyLocalTrackInterrupted } from './mediaRecovery.web';
+import { notifyLocalTrackInterrupted, syncLocalVideoTrackMonitoring } from './mediaRecovery.web';
 import { ITrack, ITrackOptions } from './types';
 
 import './middleware.any';
@@ -59,7 +59,11 @@ MiddlewareRegistry.register(store => next => action => {
         // were granted and a local video track is added by umuting the video.
         if (local) {
             store.dispatch(getAvailableDevices());
-            break;
+            const result = next(action);
+
+            syncLocalVideoTrackMonitoring(store);
+
+            return result;
         }
 
         const result = next(action);
@@ -96,6 +100,11 @@ MiddlewareRegistry.register(store => next => action => {
         _removeNoDataFromSourceNotification(store, action.track);
 
         const result = next(action);
+
+        if (action.track?.jitsiTrack?.isLocal?.()) {
+            syncLocalVideoTrackMonitoring(store);
+        }
+
         const participantId = action.track?.jitsiTrack?.getParticipantId();
 
         if (participantId && !action.track?.jitsiTrack?.isLocal()) {

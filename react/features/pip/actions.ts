@@ -1,4 +1,5 @@
 import { IStore } from '../app/types';
+import { emitLifecycleDiagnostic } from '../base/conference/lifecycleDiagnostics.web';
 import { browser } from '../base/lib-jitsi-meet';
 import { MEDIA_TYPE } from '../base/media/constants';
 import type { MediaCastSignal } from '../base/media-cast/types.web';
@@ -214,10 +215,11 @@ export function handleWindowFocus() {
  * @returns {Function}
  */
 export function handlePiPLeaveEvent() {
-    return (dispatch: IStore['dispatch']) => {
+    return (dispatch: IStore['dispatch'], getState: IStore['getState']) => {
         logger.log('Left Picture-in-Picture mode');
 
         dispatch(setPiPActive(false));
+        emitLifecycleDiagnostic('PIP_EXITED', getState());
         cleanupMediaSessionHandlers();
         APP.API.notifyPictureInPictureLeft();
     };
@@ -230,10 +232,11 @@ export function handlePiPLeaveEvent() {
  * @returns {Function}
  */
 export function handlePipEnterEvent() {
-    return (dispatch: IStore['dispatch']) => {
+    return (dispatch: IStore['dispatch'], getState: IStore['getState']) => {
         logger.log('Entered Picture-in-Picture mode');
 
         dispatch(setPiPActive(true));
+        emitLifecycleDiagnostic('PIP_ENTERED', getState());
         setupMediaSessionHandlers(dispatch);
         APP.API.notifyPictureInPictureEntered();
     };

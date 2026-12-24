@@ -1,6 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.hoisted(() => {
+    if (typeof globalThis.window === 'undefined') {
+        (globalThis as any).window = globalThis;
+    }
+});
+
 const mockIsMobileBrowser = vi.fn(() => true);
+const mockIsIosBrowser = vi.fn(() => false);
+const mockIsWebKitBased = vi.fn(() => false);
+
+vi.mock('../../tracks/functions.any', () => ({
+    getLocalVideoTrack: () => undefined,
+    getLocalAudioTrack: () => undefined
+}));
+
+vi.mock('../../conference/logger', () => ({
+    default: {
+        info: vi.fn(),
+        warn: vi.fn(),
+        error: vi.fn(),
+        debug: vi.fn()
+    }
+}));
 
 vi.mock('../logger', () => ({
     default: {
@@ -28,11 +50,20 @@ vi.mock('../../lib-jitsi-meet', () => ({
         }
     },
     browser: {
-        isElectron: () => false
+        isElectron: () => false,
+        isIosBrowser: () => mockIsIosBrowser(),
+        isWebKitBased: () => mockIsWebKitBased(),
+        isAndroidBrowser: () => false,
+        getName: () => 'Safari',
+        getVersion: () => '18.0',
+        getOS: () => (mockIsIosBrowser() ? 'iOS' : 'macOS'),
+        getOSVersion: () => (mockIsIosBrowser() ? '18.0' : '15.0')
     }
 }));
 
 import { isPiPSupportedByBrowser } from '../../../pip/external-api.shared';
+import { emitLifecycleDiagnostic } from '../../conference/lifecycleDiagnostics.web';
+import { getWebCapabilities } from '../../environment/capabilities.web';
 import { installMobileConnectionResilience } from '../mobileResilience.web';
 
 describe('mobileResilience and WebKit PiP capability', () => {
@@ -46,6 +77,8 @@ describe('mobileResilience and WebKit PiP capability', () => {
 
     beforeEach(() => {
         mockIsMobileBrowser.mockReturnValue(true);
+        mockIsIosBrowser.mockReturnValue(false);
+        mockIsWebKitBased.mockReturnValue(false);
         windowListeners = new Map();
         documentListeners = new Map();
         hiddenState = false;
@@ -79,7 +112,8 @@ describe('mobileResilience and WebKit PiP capability', () => {
             removeEventListener: vi.fn((type: string, fn: Function) => {
                 documentListeners.get(type)?.delete(fn);
             }),
-            createElement: vi.fn(() => ({}))
+            createElement: vi.fn(() => ({})),
+            getElementById: vi.fn(() => null)
         };
     });
 
@@ -166,9 +200,59 @@ describe('mobileResilience and WebKit PiP capability', () => {
     it('detects WebKit webkitSupportsPresentationMode as supported browser PiP', () => {
         (globalThis as any).document.pictureInPictureEnabled = false;
         (globalThis as any).document.createElement = vi.fn(() => ({
-            webkitSupportsPresentationMode: (mode: string) => mode === 'picture-in-picture'
+            webkitSupportsPresentationMode: (mode: string) => mode === 'picture-in-picture',
+            webkitSetPresentationMode: vi.fn()
         }));
 
         expect(isPiPSupportedByBrowser()).toBe(true);
+    });
+
+    it('reports iOS Safari capability matrix as user-gesture-required for PiP and restricted background camera', () => {
+        mockIsIosBrowser.mockReturnValue(true);
+        mockIsWebKitBased.mockReturnValue(true);
+        (globalThis as any).document.pictureInPictureEnabled = false;
+        (globalThis as any).document.createElement = vi.fn(() => ({
+            webkitSupportsPresentationMode: (mode: string) => mode === 'picture-in-picture',
+            webkitSetPresentationMode: vi.fn()
+        }));
+
+        const caps = getWebCapabilities();
+
+        expect(caps.isIosWebKit).toBe(true);
+        expect(caps.pip.webKitPresentationMode).toBe(true);
+        expect(caps.pip.userInitiatedSupported).toBe(true);
+        expect(caps.pip.autoPiPOnBackground).toBe(false);
+        expect(caps.pip.mode).toBe('user-gesture-required');
+        expect(caps.camera.backgroundCaptureSupported).toBe(false);
+        expect(caps.nativeAppRecommended).toBe(true);
+    });
+
+    it('emits structured lifecycle diagnostics without exposing sensitive tokens', () => {
+        const mockState: any = {
+            'features/base/conference': {
+                room: 'room-abc',
+                conference: {},
+                leaving: false
+            },
+            'features/base/tracks': [],
+            'features/pip': {
+                isPiPActive: false
+            },
+            'features/base/jwt': {
+                jwt: 'secret-jwt-should-not-appear'
+            }
+        };
+
+        emitLifecycleDiagnostic('MEETING_BACKGROUND_DETECTED', mockState);
+
+        const entries = (globalThis.window as any).__FACEONN_LIFECYCLE_DIAGNOSTICS__;
+
+        expect(Array.isArray(entries)).toBe(true);
+        expect(entries.length).toBeGreaterThan(0);
+        const latest = entries[entries.length - 1];
+
+        expect(latest.event).toBe('MEETING_BACKGROUND_DETECTED');
+        expect(latest.meetingId).toBe('room-abc');
+        expect(JSON.stringify(latest)).not.toContain('secret-jwt-should-not-appear');
     });
 });

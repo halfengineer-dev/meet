@@ -6,19 +6,25 @@ import {
     Lock,
     Maximize2,
     Minimize2,
+    PictureInPicture2,
     ShieldCheck,
-    SquareUser
+    SquareUser,
+    X
 } from 'lucide-react';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { IReduxState } from '../../../app/types';
 import { getActiveMeetingSession, getAuthUser } from '../../../auth/functions';
 import { getConferenceName } from '../../../base/conference/functions';
 import { getInviteURL } from '../../../base/connection/functions';
+import { getWebCapabilities } from '../../../base/environment/capabilities.web';
+import { isMobileBrowser } from '../../../base/environment/utils';
 import { JitsiRecordingConstants } from '../../../base/lib-jitsi-meet';
 import { getParticipantCount } from '../../../base/participants/functions';
 import { copyText } from '../../../base/util/copyText.web';
+import { togglePip } from '../../../pip/actions';
+import { shouldShowPiP } from '../../../pip/functions';
 import RecordingLabel from '../../../recording/components/web/RecordingLabel';
 import TranscribingLabel from '../../../recording/components/web/TranscribingLabel';
 import TimeTimerPill from '../../../time-timer/components/web/TimeTimerPill';
@@ -48,10 +54,37 @@ const ZoomTopBar: React.FC = () => {
     const timerActive = useSelector(isTimeTimerVisible);
     const hideConferenceTimer = useSelector((state: IReduxState) =>
         Boolean(state['features/base/config']?.hideConferenceTimer));
+    const pipEnabled = useSelector(shouldShowPiP);
+    const isPiPActive = useSelector((state: IReduxState) => Boolean(state['features/pip']?.isPiPActive));
+    const capabilities = useMemo(() => getWebCapabilities(), []);
+    const isMobile = isMobileBrowser();
+    const showMobilePiPButton = isMobile && pipEnabled && capabilities.pip.userInitiatedSupported;
 
     const [ infoOpen, setInfoOpen ] = useState(false);
     const [ copied, setCopied ] = useState(false);
+    const [ showIosHint, setShowIosHint ] = useState(false);
     const infoRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!capabilities.isIosWebKit) {
+            return;
+        }
+
+        const onBackgroundInterrupted = () => {
+            try {
+                if (window.sessionStorage?.getItem('faceonn_ios_pip_hint_dismissed') === '1') {
+                    return;
+                }
+            } catch {
+                // Ignore storage errors.
+            }
+            setShowIosHint(true);
+        };
+
+        window.addEventListener('faceonn:ios-camera-interrupted', onBackgroundInterrupted);
+
+        return () => window.removeEventListener('faceonn:ios-camera-interrupted', onBackgroundInterrupted);
+    }, [ capabilities.isIosWebKit ]);
 
     useEffect(() => {
         if (!infoOpen) {
@@ -84,6 +117,19 @@ const ZoomTopBar: React.FC = () => {
 
     const handleToggleInfo = useCallback(() => {
         setInfoOpen(prev => !prev);
+    }, []);
+
+    const handleTogglePiP = useCallback(() => {
+        dispatch(togglePip());
+    }, [ dispatch ]);
+
+    const handleDismissIosHint = useCallback(() => {
+        setShowIosHint(false);
+        try {
+            window.sessionStorage?.setItem('faceonn_ios_pip_hint_dismissed', '1');
+        } catch {
+            // Ignore storage errors.
+        }
     }, []);
 
     const meetingTitle = subject || activeSession?.title || room || 'Faceonn Meeting';
@@ -171,6 +217,20 @@ const ZoomTopBar: React.FC = () => {
             </div>
 
             <div className = 'zoom-topbar-right'>
+                {showMobilePiPButton && (
+                    <button
+                        aria-label = { isPiPActive ? 'Exit Picture-in-Picture' : 'Enter Picture-in-Picture' }
+                        aria-pressed = { isPiPActive }
+                        className = { `zoom-pip-btn${isPiPActive ? ' is-active' : ''}` }
+                        onClick = { handleTogglePiP }
+                        title = { capabilities.pip.mode === 'user-gesture-required'
+                            ? 'Tap PiP before switching apps on iPhone Safari'
+                            : 'Picture-in-Picture' }
+                        type = 'button'>
+                        <PictureInPicture2 size = { 15 } />
+                        <span>PiP</span>
+                    </button>
+                )}
                 {participantCount > 1 && (
                     <button
                         aria-label = { isTileView ? 'Switch to Speaker View' : 'Switch to Gallery View' }
@@ -191,6 +251,22 @@ const ZoomTopBar: React.FC = () => {
                     {fullScreen ? <Minimize2 size = { 15 } /> : <Maximize2 size = { 15 } />}
                 </button>
             </div>
+            {showIosHint && (
+                <div
+                    className = 'zoom-ios-pip-banner'
+                    role = 'status'>
+                    <span>
+                        iOS Safari pauses camera in background. Tap <strong>PiP</strong> first or use the Faceonn iOS app.
+                    </span>
+                    <button
+                        aria-label = 'Dismiss notice'
+                        className = 'zoom-ios-pip-dismiss'
+                        onClick = { handleDismissIosHint }
+                        type = 'button'>
+                        <X size = { 14 } />
+                    </button>
+                </div>
+            )}
         </div>
     );
 };

@@ -3,7 +3,11 @@ import { isPrejoinPageVisible } from '../../prejoin/functions';
 import { isScreenVideoShared } from '../../screen-share/functions';
 import { iAmVisitor } from '../../visitors/functions';
 import { getCurrentConference } from '../conference/functions';
-import { MEDIA_TYPE, VIDEO_TYPE } from '../media/constants';
+import { emitLifecycleDiagnostic } from '../conference/lifecycleDiagnostics.web';
+import { getWebCapabilities } from '../environment/capabilities.web';
+import { setVideoMuted } from '../media/actions';
+import { MEDIA_TYPE, VIDEO_MUTISM_AUTHORITY, VIDEO_TYPE } from '../media/constants';
+import { isVideoMutedByUser } from '../media/functions';
 import { IGUMPendingState } from '../media/types';
 import { getUserSelectedCameraDeviceId, getUserSelectedMicDeviceId } from '../settings/functions.web';
 
@@ -12,7 +16,7 @@ import { getCameraFacingMode, getLocalAudioTrack, getLocalVideoTrack } from './f
 import { createLocalTracksF } from './functions.web';
 import logger from './logger';
 
-const SETTLE_DELAY_MS = 500;
+const SETTLE_DELAY_MS = 450;
 const FRAME_CHECK_TIMEOUT_MS = 1000;
 const RETRY_DELAYS_MS = [ 1200, 2500, 4500 ];
 
@@ -26,6 +30,13 @@ let videoRetryTimer: number | undefined;
 let audioRetryTimer: number | undefined;
 let videoRetryCount = 0;
 let audioRetryCount = 0;
+
+let boundMsVideoTrack: MediaStreamTrack | null = null;
+let boundVideoListeners: {
+    onEnded: () => void;
+    onMute: () => void;
+    onUnmute: () => void;
+} | null = null;
 
 /**
  * Resumes any HTML media elements whose playback was paused by the OS during
@@ -47,6 +58,103 @@ function resumePausedMediaElements() {
             });
         }
     });
+}
+
+/**
+ * Unbinds listeners from any previously tracked local camera MediaStreamTrack.
+ *
+ * @returns {void}
+ */
+function unbindLocalVideoTrackListeners() {
+    if (boundMsVideoTrack && boundVideoListeners) {
+        boundMsVideoTrack.removeEventListener('mute', boundVideoListeners.onMute);
+        boundMsVideoTrack.removeEventListener('unmute', boundVideoListeners.onUnmute);
+        boundMsVideoTrack.removeEventListener('ended', boundVideoListeners.onEnded);
+    }
+    boundMsVideoTrack = null;
+    boundVideoListeners = null;
+}
+
+/**
+ * Attaches diagnostic and interruption listeners directly to the active local
+ * camera MediaStreamTrack so OS hardware mute/end events are caught immediately.
+ *
+ * @param {IStore} store - Redux store.
+ * @returns {void}
+ */
+export function syncLocalVideoTrackMonitoring(store: IStore) {
+    if (typeof MediaStreamTrack === 'undefined') {
+        return;
+    }
+
+    const state = store.getState();
+    const localVideo = getLocalVideoTrack(state['features/base/tracks']);
+    const msTrack: MediaStreamTrack | undefined = localVideo?.jitsiTrack?.getTrack?.();
+
+    if (!msTrack || localVideo?.jitsiTrack?.disposed) {
+        unbindLocalVideoTrackListeners();
+
+        return;
+    }
+
+    if (boundMsVideoTrack === msTrack) {
+        return;
+    }
+
+    unbindLocalVideoTrackListeners();
+
+    const onMute = () => {
+        const currentState = store.getState();
+
+        emitLifecycleDiagnostic('CAMERA_TRACK_MUTED', currentState);
+        wasInterrupted = true;
+
+        // If iOS/mobile OS hardware-muted the camera while backgrounded (even if PiP was active
+        // or during an interruption), mute with BACKGROUND authority so remote participants see
+        // the clean avatar instead of a black box and local UI reflects reality.
+        // eslint-disable-next-line no-bitwise
+        if (typeof document !== 'undefined'
+                && document.hidden
+                && !isVideoMutedByUser(currentState)
+                && !isScreenVideoShared(currentState)
+                // eslint-disable-next-line no-bitwise
+                && !(currentState['features/base/media'].video.muted & VIDEO_MUTISM_AUTHORITY.BACKGROUND)) {
+            store.dispatch(setVideoMuted(true, VIDEO_MUTISM_AUTHORITY.BACKGROUND) as any);
+        }
+    };
+
+    const onUnmute = () => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+            scheduleCheck(200);
+        }
+    };
+
+    const onEnded = () => {
+        const currentState = store.getState();
+
+        emitLifecycleDiagnostic('CAMERA_TRACK_ENDED', currentState);
+        wasInterrupted = true;
+
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+            scheduleCheck(SETTLE_DELAY_MS);
+        } else if (!isVideoMutedByUser(currentState)
+                && !isScreenVideoShared(currentState)
+                // eslint-disable-next-line no-bitwise
+                && !(currentState['features/base/media'].video.muted & VIDEO_MUTISM_AUTHORITY.BACKGROUND)) {
+            store.dispatch(setVideoMuted(true, VIDEO_MUTISM_AUTHORITY.BACKGROUND) as any);
+        }
+    };
+
+    msTrack.addEventListener('mute', onMute);
+    msTrack.addEventListener('unmute', onUnmute);
+    msTrack.addEventListener('ended', onEnded);
+
+    boundMsVideoTrack = msTrack;
+    boundVideoListeners = {
+        onEnded,
+        onMute,
+        onUnmute
+    };
 }
 
 /**
@@ -140,14 +248,17 @@ function isUnderlyingTrackBroken(trackEntry: any): boolean {
  * Attempts to re-acquire and replace a broken/frozen local media track.
  *
  * @param {IStore} store - Redux store.
- * @param {MediaType} mediaType - Media type to recover.
- * @returns {Promise<void>}
+ * @param {string} mediaType - Media type to recover.
+ * @returns {Promise<boolean>} True when a track was successfully recovered.
  */
-async function recoverLocalTrack(store: IStore, mediaType: typeof MEDIA_TYPE.VIDEO | typeof MEDIA_TYPE.AUDIO) {
+async function recoverLocalTrack(
+        store: IStore,
+        mediaType: typeof MEDIA_TYPE.VIDEO | typeof MEDIA_TYPE.AUDIO
+): Promise<boolean> {
     const isVideo = mediaType === MEDIA_TYPE.VIDEO;
 
     if ((isVideo && videoRecovering) || (!isVideo && audioRecovering)) {
-        return;
+        return false;
     }
 
     if (isVideo) {
@@ -161,19 +272,21 @@ async function recoverLocalTrack(store: IStore, mediaType: typeof MEDIA_TYPE.VID
         const conference = getCurrentConference(state);
 
         if (!conference || state['features/base/conference'].leaving || iAmVisitor(state) || isPrejoinPageVisible(state)) {
-            return;
+            return false;
         }
 
         if (isVideo) {
             if (state['features/base/media'].video.muted
                     || isScreenVideoShared(state)
                     || state['features/base/media'].video.gumPending !== IGUMPendingState.NONE) {
-                return;
+                return false;
             }
         } else if (state['features/base/config'].startSilent
                 || state['features/base/media'].audio.gumPending !== IGUMPendingState.NONE) {
-            return;
+            return false;
         }
+
+        emitLifecycleDiagnostic('MEDIA_RECOVERY_STARTED', state, { mediaType });
 
         const tracks = await createLocalTracksF(
             isVideo
@@ -192,7 +305,7 @@ async function recoverLocalTrack(store: IStore, mediaType: typeof MEDIA_TYPE.VID
         const newTrack = tracks?.[0];
 
         if (!newTrack) {
-            return;
+            return false;
         }
 
         const freshState = store.getState();
@@ -203,7 +316,7 @@ async function recoverLocalTrack(store: IStore, mediaType: typeof MEDIA_TYPE.VID
                 || (isVideo && freshState['features/base/media'].video.muted)) {
             await newTrack.dispose().catch(() => undefined);
 
-            return;
+            return false;
         }
 
         if (!isVideo && freshState['features/base/media'].audio.muted) {
@@ -221,14 +334,21 @@ async function recoverLocalTrack(store: IStore, mediaType: typeof MEDIA_TYPE.VID
 
         if (isVideo) {
             videoRetryCount = 0;
+            syncLocalVideoTrackMonitoring(store);
         } else {
             audioRetryCount = 0;
         }
 
+        emitLifecycleDiagnostic('MEDIA_RECOVERY_COMPLETED', store.getState(), { mediaType,
+            outcome: 'replaced' });
         logger.info(`Recovered local ${mediaType} track after interruption`);
+
+        return true;
     } catch (error) {
         logger.warn(`Failed to recover local ${mediaType} track:`, error);
         scheduleRetry(store, mediaType);
+
+        return false;
     } finally {
         if (isVideo) {
             videoRecovering = false;
@@ -242,7 +362,7 @@ async function recoverLocalTrack(store: IStore, mediaType: typeof MEDIA_TYPE.VID
  * Schedules a bounded retry if re-acquisition failed (e.g. phone call still releasing hardware).
  *
  * @param {IStore} store - Redux store.
- * @param {MediaType} mediaType - Media type to retry.
+ * @param {string} mediaType - Media type to retry.
  * @returns {void}
  */
 function scheduleRetry(store: IStore, mediaType: typeof MEDIA_TYPE.VIDEO | typeof MEDIA_TYPE.AUDIO) {
@@ -275,7 +395,7 @@ function scheduleRetry(store: IStore, mediaType: typeof MEDIA_TYPE.VIDEO | typeo
 
 /**
  * Inspects local audio and video tracks and recovers any that were killed,
- * OS-muted, or frozen by backgrounding or an incoming call.
+ * OS-muted, background-paused, or frozen by backgrounding or an incoming call.
  *
  * @param {IStore} store - Redux store.
  * @returns {Promise<void>}
@@ -285,7 +405,7 @@ async function checkAndRecoverMedia(store: IStore) {
         return;
     }
 
-    const state = store.getState();
+    let state = store.getState();
     const conference = getCurrentConference(state);
 
     if (!conference || state['features/base/conference'].leaving || iAmVisitor(state) || isPrejoinPageVisible(state)) {
@@ -294,10 +414,28 @@ async function checkAndRecoverMedia(store: IStore) {
 
     resumePausedMediaElements();
 
+    // 1. Restore camera if it was paused specifically by BACKGROUND authority.
+    // eslint-disable-next-line no-bitwise
+    if ((state['features/base/media'].video.muted & VIDEO_MUTISM_AUTHORITY.BACKGROUND) !== 0) {
+        emitLifecycleDiagnostic('MEDIA_RECOVERY_STARTED', state, {
+            mediaType: MEDIA_TYPE.VIDEO,
+            reason: 'background_authority'
+        });
+        store.dispatch(setVideoMuted(false, VIDEO_MUTISM_AUTHORITY.BACKGROUND, true) as any);
+        emitLifecycleDiagnostic('MEDIA_RECOVERY_COMPLETED', store.getState(), {
+            mediaType: MEDIA_TYPE.VIDEO,
+            outcome: 'unmuted_background_authority'
+        });
+        wasInterrupted = false;
+
+        return;
+    }
+
+    state = store.getState();
     const tracks = state['features/base/tracks'];
     const { audio, video } = state['features/base/media'];
 
-    // 1. Local camera recovery (only when user expects camera to be on).
+    // 2. Local camera recovery (only when user expects camera to be on).
     if (!video.muted && !isScreenVideoShared(state) && video.gumPending === IGUMPendingState.NONE) {
         const localVideo = getLocalVideoTrack(tracks);
         const videoBroken = !localVideo
@@ -310,13 +448,14 @@ async function checkAndRecoverMedia(store: IStore) {
             const frozen = await isLocalVideoFrozen(localVideo.jitsiTrack);
 
             if (frozen) {
+                emitLifecycleDiagnostic('CAMERA_FRAMES_INTERRUPTED', state);
                 logger.warn('Local camera track appears frozen after interruption; reacquiring');
                 await recoverLocalTrack(store, MEDIA_TYPE.VIDEO);
             }
         }
     }
 
-    // 2. Local audio recovery.
+    // 3. Local audio recovery (preserving user-initiated mic mute state).
     if (!state['features/base/config'].startSilent && audio.gumPending === IGUMPendingState.NONE) {
         const localAudio = getLocalAudioTrack(tracks);
         const msTrack: MediaStreamTrack | undefined = localAudio?.jitsiTrack?.getTrack?.();
@@ -349,13 +488,43 @@ function scheduleCheck(delayMs = SETTLE_DELAY_MS) {
 }
 
 function onVisibilityChange() {
+    if (!activeStore) {
+        return;
+    }
+
+    const state = activeStore.getState();
+
     if (document.hidden) {
         wasInterrupted = true;
         if (settleTimer) {
             window.clearTimeout(settleTimer);
             settleTimer = undefined;
         }
+
+        emitLifecycleDiagnostic('MEETING_BACKGROUND_DETECTED', state);
+
+        // On iOS Safari/WebKit, camera hardware capture is suspended by iOS whenever Safari
+        // moves to background without an active PiP session. Muting via BACKGROUND authority
+        // prevents remote participants from seeing a frozen black frame and ensures local UI
+        // reflects reality, while preserving user mute preferences and microphone continuity.
+        const caps = getWebCapabilities();
+        const isPiPActive = Boolean(state['features/pip']?.isPiPActive);
+        const videoActive = !state['features/base/media'].video.muted
+            && !isScreenVideoShared(state)
+            && !iAmVisitor(state)
+            && !isPrejoinPageVisible(state)
+            && Boolean(getCurrentConference(state))
+            && !state['features/base/conference'].leaving;
+
+        if (caps.isIosWebKit && !isPiPActive && videoActive) {
+            emitLifecycleDiagnostic('CAMERA_FRAMES_INTERRUPTED', state, {
+                reason: 'ios_safari_background_without_pip'
+            });
+            activeStore.dispatch(setVideoMuted(true, VIDEO_MUTISM_AUTHORITY.BACKGROUND) as any);
+            window.dispatchEvent(new CustomEvent('faceonn:ios-camera-interrupted'));
+        }
     } else {
+        emitLifecycleDiagnostic('MEETING_FOREGROUND_RESTORED', state);
         resumePausedMediaElements();
         scheduleCheck(SETTLE_DELAY_MS);
     }
@@ -377,6 +546,7 @@ function onForeground() {
  */
 export function startMediaRecovery(store: IStore) {
     activeStore = store;
+    syncLocalVideoTrackMonitoring(store);
 
     if (listenersBound || typeof document === 'undefined' || typeof window === 'undefined') {
         return;
@@ -405,6 +575,7 @@ export function stopMediaRecovery() {
     audioRecovering = false;
     videoRetryCount = 0;
     audioRetryCount = 0;
+    unbindLocalVideoTrackListeners();
 
     if (settleTimer) {
         window.clearTimeout(settleTimer);
@@ -451,6 +622,10 @@ export function notifyLocalTrackInterrupted(jitsiTrack: any) {
     }
 
     wasInterrupted = true;
+
+    if (mediaType === MEDIA_TYPE.VIDEO) {
+        emitLifecycleDiagnostic('CAMERA_FRAMES_INTERRUPTED', activeStore.getState());
+    }
 
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
         scheduleCheck(SETTLE_DELAY_MS);
