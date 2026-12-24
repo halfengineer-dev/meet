@@ -195,6 +195,9 @@ class Conference extends AbstractConference<IProps, any> {
     override componentDidMount() {
         document.title = `${this.props._roomName} | Faceonn`;
         this._start();
+        if (!isMobileBrowser()) {
+            this.props.dispatch(showToolbox());
+        }
     }
 
     /**
@@ -261,30 +264,30 @@ class Conference extends AbstractConference<IProps, any> {
         if (_reducedUI) {
             return (
                 <div
-                    id='layout_wrapper'
-                    onMouseEnter={this._onMouseEnter}
-                    onMouseLeave={this._onMouseLeave}
-                    onMouseMove={this._onMouseMove}
-                    ref={this._setBackground}>
+                    id = 'layout_wrapper'
+                    onMouseEnter = { this._onMouseEnter }
+                    onMouseLeave = { this._onMouseLeave }
+                    onMouseMove = { this._onMouseMove }
+                    ref = { this._setBackground }>
                     <Chat />
                     <div
-                        className={_layoutClassName}
-                        id='videoconference_page'
-                        onMouseMove={isMobileBrowser() ? undefined : this._onShowToolbar}>
+                        className = { _layoutClassName }
+                        id = 'videoconference_page'
+                        onMouseMove = { isMobileBrowser() ? undefined : this._onShowToolbar }>
                         <ConferenceInfo />
                         <Notice />
                         <div
-                            className={videospaceClassName}
-                            id='videospace'
-                            onTouchStart={this._onVideospaceTouchStart}>
+                            className = { videospaceClassName }
+                            id = 'videospace'
+                            onTouchStart = { this._onVideospaceTouchStart }>
                             <LargeVideo />
                             {!interfaceConfig.DISABLE_TRANSCRIPTION_SUBTITLES && <Captions />}
                         </div>
                         <AudioTracksContainer />
                         <span
-                            aria-level={1}
-                            className='sr-only'
-                            role='heading'>
+                            aria-level = { 1 }
+                            className = 'sr-only'
+                            role = 'heading'>
                             {t('toolbar.accessibilityLabel.heading')}
                         </span>
                         <Toolbox />
@@ -295,23 +298,23 @@ class Conference extends AbstractConference<IProps, any> {
 
         return (
             <div
-                className='zoom-layout-wrapper'
-                id='layout_wrapper'
-                onMouseEnter={this._onMouseEnter}
-                onMouseLeave={this._onMouseLeave}
-                onMouseMove={this._onMouseMove}
-                ref={this._setBackground}>
-                <div className='zoom-meeting-workspace'>
+                className = 'zoom-layout-wrapper'
+                id = 'layout_wrapper'
+                onMouseEnter = { this._onMouseEnter }
+                onMouseLeave = { this._onMouseLeave }
+                onMouseMove = { this._onMouseMove }
+                ref = { this._setBackground }>
+                <div className = 'zoom-meeting-workspace'>
                     <div
-                        className={_layoutClassName}
-                        id='videoconference_page'
-                        onMouseMove={isMobileBrowser() ? undefined : this._onShowToolbar}>
+                        className = { _layoutClassName }
+                        id = 'videoconference_page'
+                        onMouseMove = { isMobileBrowser() ? undefined : this._onShowToolbar }>
                         {_showPrejoin || _showLobby || <ConferenceInfo />}
                         <Notice />
                         <div
-                            className={videospaceClassName}
-                            id='videospace'
-                            onTouchStart={this._onVideospaceTouchStart}>
+                            className = { videospaceClassName }
+                            id = 'videospace'
+                            onTouchStart = { this._onVideospaceTouchStart }>
                             <LargeVideo />
                             {
                                 _showPrejoin || _showLobby || (<>
@@ -324,9 +327,20 @@ class Conference extends AbstractConference<IProps, any> {
                         </div>
                         <AudioTracksContainer />
                         <SecondScreenPortals />
+                        {_showPrejoin || _showLobby || (
+                            <>
+                                <span
+                                    aria-level = { 1 }
+                                    className = 'sr-only'
+                                    role = 'heading'>
+                                    {t('toolbar.accessibilityLabel.heading')}
+                                </span>
+                                <Toolbox />
+                            </>
+                        )}
 
                         {_notificationsVisible && !_isAnyOverlayVisible && (_overflowDrawer
-                            ? <JitsiPortal className='notification-portal'>
+                            ? <JitsiPortal className = 'notification-portal'>
                                 {this.renderNotificationsContainer({ portal: true })}
                             </JitsiPortal>
                             : this.renderNotificationsContainer())
@@ -341,17 +355,6 @@ class Conference extends AbstractConference<IProps, any> {
                     <HostToolsPane />
                     <CustomPanel />
                 </div>
-                {_showPrejoin || _showLobby || (
-                    <>
-                        <span
-                            aria-level={1}
-                            className='sr-only'
-                            role='heading'>
-                            {t('toolbar.accessibilityLabel.heading')}
-                        </span>
-                        <Toolbox />
-                    </>
-                )}
                 <ReactionAnimations />
                 <MeetingWhiteboardOverlay />
             </div>
@@ -439,6 +442,9 @@ class Conference extends AbstractConference<IProps, any> {
      */
     _onMouseMove(event: React.MouseEvent) {
         APP.API.notifyMouseMove(event);
+        if (!isMobileBrowser()) {
+            this._onShowToolbar();
+        }
     }
 
     /**
@@ -508,7 +514,7 @@ export default reactReduxConnect(_mapStateToProps)(translate(props => {
     const dispatch = useDispatch();
     const store = useStore();
 
-    const [isDragging, setIsDragging] = useState(false);
+    const [ isDragging, setIsDragging ] = useState(false);
 
     const isFileUploadEnabled = useSelector(isFileUploadingEnabled);
     const isOnPrejoin = useSelector(isPrejoinPageVisible);
@@ -537,7 +543,7 @@ export default reactReduxConnect(_mapStateToProps)(translate(props => {
         if (isDragging) {
             dispatch(openChatTab(ChatTabs.FILE_SHARING));
         }
-    }, [dispatch, isDragging, isFileUploadEnabled, isOnPrejoin]);
+    }, [ dispatch, isDragging, isFileUploadEnabled, isOnPrejoin ]);
 
     const handleDrop = useCallback((e: React.DragEvent) => {
         e.preventDefault();
@@ -551,17 +557,17 @@ export default reactReduxConnect(_mapStateToProps)(translate(props => {
         if (e.dataTransfer.files?.length > 0) {
             processFiles(e.dataTransfer.files, store);
         }
-    }, [isFileUploadEnabled, processFiles]);
+    }, [ isFileUploadEnabled, processFiles ]);
 
     return (
         <div
-            data-testid='conference-drag-zone'
-            onDragEnter={handleDragEnter}
-            onDragLeave={handleDragLeave}
-            onDragOver={handleDragOver}
-            onDrop={handleDrop}>
+            data-testid = 'conference-drag-zone'
+            onDragEnter = { handleDragEnter }
+            onDragLeave = { handleDragLeave }
+            onDragOver = { handleDragOver }
+            onDrop = { handleDrop }>
             {/* @ts-ignore */}
-            <Conference {...props} />
+            <Conference { ...props } />
         </div>
     );
 }));

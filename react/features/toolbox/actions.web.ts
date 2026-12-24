@@ -78,8 +78,14 @@ export function hideToolbox(force = false) {
         const state = getState();
         const { toolbarConfig } = state['features/base/config'];
         const alwaysVisible = toolbarConfig?.alwaysVisible;
-        const autoHideWhileChatIsOpen = toolbarConfig?.autoHideWhileChatIsOpen;
-        const { hovered, pinned } = state['features/toolbox'];
+        const {
+            hangupMenuVisible,
+            hovered,
+            overflowMenuVisible,
+            pinned
+        } = state['features/toolbox'];
+        const { audioSettingsVisible, videoSettingsVisible } = state['features/settings'];
+        const reactionsMenuVisible = Boolean(state['features/reactions']?.visible);
         const toolbarTimeout = getToolbarTimeout(state);
 
         if (alwaysVisible) {
@@ -104,8 +110,12 @@ export function hideToolbox(force = false) {
         if (!force
                 && (hovered
                     || pinned
+                    || overflowMenuVisible
+                    || hangupMenuVisible
+                    || audioSettingsVisible
+                    || videoSettingsVisible
+                    || reactionsMenuVisible
                     || state['features/invite'].calleeInfoVisible
-                    || (state['features/chat'].isOpen && !autoHideWhileChatIsOpen)
                     || hoveredElem
                     || keyboardFocusInside)) {
             dispatch(
@@ -153,8 +163,10 @@ export function showToolbox(timeout = 0) {
             visible
         } = state['features/toolbox'];
 
-        if (enabled && !visible) {
-            dispatch(setToolboxVisible(true));
+        if (enabled) {
+            if (!visible) {
+                dispatch(setToolboxVisible(true));
+            }
 
             // If the Toolbox is always visible, there's no need for a timeout
             // to toggle its visibility.

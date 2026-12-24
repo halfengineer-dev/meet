@@ -35,10 +35,13 @@ export function isToolboxVisible(state: IReduxState) {
     const { iAmRecorder, iAmSipGateway, toolbarConfig } = state['features/base/config'];
     const { alwaysVisible } = toolbarConfig || {};
     const {
+        hangupMenuVisible,
+        overflowMenuVisible,
         timeoutID,
         visible
     } = state['features/toolbox'];
     const { audioSettingsVisible, videoSettingsVisible } = state['features/settings'];
+    const reactionsMenuVisible = Boolean(state['features/reactions']?.visible);
     const whiteboardVisible = isWhiteboardVisible(state);
 
     return Boolean(!iAmRecorder && !iAmSipGateway
@@ -48,6 +51,9 @@ export function isToolboxVisible(state: IReduxState) {
                 || alwaysVisible
                 || audioSettingsVisible
                 || videoSettingsVisible
+                || overflowMenuVisible
+                || hangupMenuVisible
+                || reactionsMenuVisible
                 || whiteboardVisible
             ));
 }

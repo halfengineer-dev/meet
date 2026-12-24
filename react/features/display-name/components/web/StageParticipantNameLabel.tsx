@@ -66,7 +66,7 @@ const useStyles = makeStyles<IOptions, 'screenSharing'>()((theme, options: IOpti
             zIndex: 3
         },
         containerElevated: {
-            marginBottom: '12px',
+            marginBottom: '76px',
             transition: moveUpTransition,
             [`&.${classes.screenSharing}`]: {
                 opacity: 1,
