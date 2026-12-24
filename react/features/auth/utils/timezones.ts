@@ -1,16 +1,34 @@
 export interface ITimezoneOption {
-    value: string;
     label: string;
     offset: string;
+    value: string;
+}
+
+const TIMEZONE_ALIASES: Record<string, string> = {
+    'Asia/Calcutta': 'Asia/Kolkata',
+    'Asia/Saigon': 'Asia/Bangkok',
+    'Europe/Kiev': 'Europe/Helsinki'
+};
+
+export function normalizeTimezone(tz?: string | null): string {
+    if (!tz) {
+        return 'UTC';
+    }
+
+    return TIMEZONE_ALIASES[tz] || tz;
 }
 
 export function detectUserTimezone(): string {
     try {
         const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
         if (detected) {
-            return detected;
+            return normalizeTimezone(detected);
         }
-    } catch (_) {}
+    } catch (_) {
+        // Ignore Intl errors
+    }
+
     return 'UTC';
 }
 
@@ -35,6 +53,5 @@ export const COMMON_TIMEZONES: ITimezoneOption[] = [
     { value: 'Asia/Hong_Kong', label: 'Hong Kong Time', offset: 'GMT+08:00' },
     { value: 'Asia/Tokyo', label: 'Japan Standard Time (Tokyo)', offset: 'GMT+09:00' },
     { value: 'Australia/Sydney', label: 'Australian Eastern Time (Sydney)', offset: 'GMT+11:00' },
-    { value: 'Pacific/Auckland', label: 'New Zealand Daylight Time (Auckland)', offset: 'GMT+13:00' },
+    { value: 'Pacific/Auckland', label: 'New Zealand Daylight Time (Auckland)', offset: 'GMT+13:00' }
 ];
-

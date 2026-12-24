@@ -28,7 +28,7 @@ import { IReduxState } from '../../app/types';
 import { authApiClient } from '../api';
 import { getAccessToken, getAuthUser } from '../functions';
 import { IScheduleMeetingDTO, IScheduleMeetingResponse } from '../types';
-import { COMMON_TIMEZONES, detectUserTimezone } from '../utils/timezones';
+import { COMMON_TIMEZONES, detectUserTimezone, normalizeTimezone } from '../utils/timezones';
 
 interface IScheduleMeetingViewProps {
     onBack: () => void;
@@ -65,7 +65,7 @@ export default function ScheduleMeetingView({ onBack, onScheduled }: IScheduleMe
 
     const [ durationMinutes, setDurationMinutes ] = useState(30);
     const [ isCustomDuration, setIsCustomDuration ] = useState(false);
-    const [ timezone, setTimezone ] = useState(() => detectUserTimezone());
+    const [ timezone, setTimezone ] = useState(() => normalizeTimezone(detectUserTimezone()));
 
     // Section B: Recurrence
     const [ isRecurring, setIsRecurring ] = useState(false);
