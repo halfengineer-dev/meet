@@ -409,6 +409,7 @@ export function requestPictureInPicture() {
                         logger.warn('Play before WebKit PiP rejected:', err?.message || err);
                     });
                 }
+                video.dataset.pipEntering = 'true';
                 video.webkitSetPresentationMode?.('picture-in-picture');
                 logger.debug('video.webkitSetPresentationMode("picture-in-picture") called');
             } catch (err: any) {

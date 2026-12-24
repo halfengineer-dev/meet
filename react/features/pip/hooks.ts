@@ -171,8 +171,11 @@ export function useCanvasAvatar(options: IUseCanvasAvatarOptions): IUseCanvasAva
         canvas.height = CANVAS_HEIGHT;
         refs.current.canvas = canvas;
 
-        // Create stream from canvas.
-        streamRef.current = canvas.captureStream(CANVAS_FRAME_RATE);
+        // Create stream from canvas. On WebKit/mobile, use a low continuous frame rate so
+        // AVKit PiP receives active video frames instead of treating a 0-fps stream as stalled.
+        const captureFps = browser.isWebKitBased() || isMobileBrowser() ? 5 : CANVAS_FRAME_RATE;
+
+        streamRef.current = canvas.captureStream(captureFps);
 
         // Load default icon.
         refs.current.defaultIcon = createDefaultIconImage();

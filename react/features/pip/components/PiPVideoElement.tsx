@@ -53,10 +53,11 @@ const useStyles = makeStyles()(() => {
             top: '-9999px'
         },
         // Safari 26.5.2 was observed to produce black PiP content when this video was positioned offscreen.
-        // Using a tiny 0.01-opacity fixed element ensures mobile WebKit treats it as rendered and PiP-eligible.
+        // Using a 0.01-opacity fixed element behind app content ensures mobile WebKit renders and decodes
+        // frames cleanly for Picture-in-Picture while remaining visually invisible.
         webKitVideo: {
-            width: '2px',
-            height: '2px',
+            width: '16px',
+            height: '16px',
             pointerEvents: 'none' as const,
             opacity: 0.01,
             position: 'fixed' as const,
@@ -147,7 +148,11 @@ const PiPVideoElement: React.FC = () => {
 
     /**
      * Effect: Handle switching between real video track and canvas avatar stream.
+     * Keyed on the underlying jitsiTrack instance rather than the Redux ITrack wrapper
+     * so metadata updates (e.g. TRACK_UPDATED) never detach srcObject mid-PiP.
      */
+    const jitsiVideoTrack = videoTrack?.jitsiTrack;
+
     useEffect(() => {
         const videoElement = videoRef.current;
 
@@ -160,10 +165,10 @@ const PiPVideoElement: React.FC = () => {
         const previousTrack = previousTrackRef.current;
         let republishInterval: number | undefined;
 
-        // Detach previous track.
-        if (previousTrack?.jitsiTrack) {
+        // Detach previous track only if switching to a different jitsiTrack or to avatar mode.
+        if (previousTrack && (previousTrack !== jitsiVideoTrack || shouldShowAvatar)) {
             try {
-                previousTrack.jitsiTrack.detach(videoElement);
+                previousTrack.detach(videoElement);
             } catch (error) {
                 logger.error('Error detaching previous track:', error);
             }
@@ -211,33 +216,40 @@ const PiPVideoElement: React.FC = () => {
                     }, WEBKIT_REPUBLISH_INTERVAL_MS);
                 }
             }
-        } else if (videoTrack?.jitsiTrack) {
-            // Attach real video track.
-            videoTrack.jitsiTrack.attach(videoElement)
-                .then(() => videoElement.play().catch(() => {
-                    // Autoplay may wait for the next user gesture on mobile; handled by interaction priming.
-                }))
-                .catch((error: Error) => {
-                    logger.error('Error attaching video track:', error);
+        } else if (jitsiVideoTrack) {
+            const targetStream = jitsiVideoTrack.getOriginalStream?.();
+
+            if (!targetStream || videoElement.srcObject !== targetStream) {
+                jitsiVideoTrack.attach(videoElement)
+                    .then(() => videoElement.play().catch(() => {
+                        // Autoplay may wait for the next user gesture on mobile; handled by interaction priming.
+                    }))
+                    .catch((error: Error) => {
+                        logger.error('Error attaching video track:', error);
+                    });
+            } else if (videoElement.paused) {
+                videoElement.play().catch(() => {
+                    // Autoplay may wait for the next user gesture on mobile.
                 });
+            }
         }
 
-        previousTrackRef.current = videoTrack;
+        previousTrackRef.current = shouldShowAvatar ? null : jitsiVideoTrack;
 
         // Cleanup on unmount or track change.
         return () => {
             if (republishInterval) {
                 window.clearInterval(republishInterval);
             }
-            if (videoTrack?.jitsiTrack && videoElement) {
+            if (jitsiVideoTrack && !shouldShowAvatar && videoElement) {
                 try {
-                    videoTrack.jitsiTrack.detach(videoElement);
+                    jitsiVideoTrack.detach(videoElement);
                 } catch (error) {
                     logger.error('Error during cleanup:', error);
                 }
             }
         };
-    }, [ videoTrack, shouldShowAvatar, publishFrame ]);
+    }, [ jitsiVideoTrack, shouldShowAvatar, publishFrame ]);
 
     /**
      * Effect: Use WebKit presentation modes to enter and leave Video PiP on tab switches.
@@ -318,6 +330,7 @@ const PiPVideoElement: React.FC = () => {
                         api: 'webkitPresentationMode',
                         trigger: 'background_visibilitychange'
                     });
+                    videoElement.dataset.pipEntering = 'true';
                     videoElement.webkitSetPresentationMode?.('picture-in-picture');
                 } else if (videoElement.paused && videoElement.srcObject) {
                     void videoElement.play()
@@ -327,6 +340,7 @@ const PiPVideoElement: React.FC = () => {
                                     && !videoElement.ended
                                     && videoElement.readyState >= videoElement.HAVE_CURRENT_DATA
                                     && videoElement.webkitSupportsPresentationMode?.('picture-in-picture')) {
+                                videoElement.dataset.pipEntering = 'true';
                                 videoElement.webkitSetPresentationMode?.('picture-in-picture');
                             }
                         })
@@ -374,8 +388,10 @@ const PiPVideoElement: React.FC = () => {
             }
         };
         const onWebKitPresentationModeChanged = () => {
+            delete videoElement.dataset.pipEntering;
             if (videoElement.webkitPresentationMode === 'picture-in-picture') {
-                resumeWebKitPiPPlayback();
+                videoElement.play().catch(error =>
+                    logger.warn('Failed to play WebKit Picture-in-Picture video:', error));
                 onEnterPiP();
             } else {
                 onLeavePiP();

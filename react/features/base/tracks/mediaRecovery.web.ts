@@ -503,12 +503,22 @@ function onVisibilityChange() {
 
         emitLifecycleDiagnostic('MEETING_BACKGROUND_DETECTED', state);
 
-        // On iOS Safari/WebKit, camera hardware capture is suspended by iOS whenever Safari
-        // moves to background without an active PiP session. Muting via BACKGROUND authority
-        // prevents remote participants from seeing a frozen black frame and ensures local UI
-        // reflects reality, while preserving user mute preferences and microphone continuity.
+        // On iOS Safari/WebKit, if PiP is NOT active and NOT entering, camera hardware capture
+        // is suspended by iOS when backgrounded. Muting via BACKGROUND authority prevents remote
+        // participants from seeing a frozen black frame and ensures local UI reflects reality.
+        // If PiP IS active or entering, leave the camera running so PiP continues showing video
+        // (onMute/onEnded will still handle it if iOS later interrupts the camera).
         const caps = getWebCapabilities();
-        const isPiPActive = Boolean(state['features/pip']?.isPiPActive);
+        const pipVideo = typeof document !== 'undefined'
+            ? document.getElementById('pipVideo') as (HTMLVideoElement & {
+                webkitPresentationMode?: string;
+            }) | null
+            : null;
+        const isPiPActiveOrEntering = Boolean(
+            state['features/pip']?.isPiPActive
+            || pipVideo?.webkitPresentationMode === 'picture-in-picture'
+            || pipVideo?.dataset?.pipEntering === 'true'
+        );
         const videoActive = !state['features/base/media'].video.muted
             && !isScreenVideoShared(state)
             && !iAmVisitor(state)
@@ -516,7 +526,7 @@ function onVisibilityChange() {
             && Boolean(getCurrentConference(state))
             && !state['features/base/conference'].leaving;
 
-        if (caps.isIosWebKit && !isPiPActive && videoActive) {
+        if (caps.isIosWebKit && !isPiPActiveOrEntering && videoActive) {
             emitLifecycleDiagnostic('CAMERA_FRAMES_INTERRUPTED', state, {
                 reason: 'ios_safari_background_without_pip'
             });
