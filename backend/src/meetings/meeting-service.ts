@@ -1699,7 +1699,50 @@ export class MeetingService {
   }
 
   public async listUpcomingMeetings(userId: string): Promise<MeetingRecord[]> {
-    return meetingRepository.listUpcomingMeetings(userId);
+    const meetings = await meetingRepository.listUpcomingMeetings(userId);
+    const now = Date.now();
+    const freshInstantThresholdMs = 2 * 60 * 60 * 1000;
+
+    // Resolve each recurring series' next active/scheduled occurrence so its date & sort order reflect the next session
+    const resolved = await Promise.all(
+      meetings.map(async (m) => {
+        if (m.meeting_type !== 'recurring') {
+          return m;
+        }
+        const occurrences = await occurrenceRepository.listByMeetingId(m.id);
+        const nextOcc = occurrences.find(
+          (o) =>
+            o.status === 'active' ||
+            ((o.status === 'scheduled' || o.status === 'waiting_for_host') &&
+              o.scheduled_end_at.getTime() >= now)
+        );
+        if (nextOcc) {
+          return {
+            ...m,
+            scheduled_at: nextOcc.scheduled_at,
+          };
+        }
+        return m;
+      })
+    );
+
+    return resolved.sort((a, b) => {
+      const isFreshInstant = (m: MeetingRecord) =>
+        !m.is_scheduled && now - m.created_at.getTime() <= freshInstantThresholdMs;
+      const isPriorityUpcoming = (m: MeetingRecord) =>
+        Boolean(m.is_scheduled && m.scheduled_at) || isFreshInstant(m);
+
+      const aPriority = isPriorityUpcoming(a);
+      const bPriority = isPriorityUpcoming(b);
+
+      if (aPriority && !bPriority) return -1;
+      if (!aPriority && bPriority) return 1;
+
+      const timeA = a.scheduled_at ? a.scheduled_at.getTime() : a.created_at.getTime();
+      const timeB = b.scheduled_at ? b.scheduled_at.getTime() : b.created_at.getTime();
+
+      return aPriority ? timeA - timeB : timeB - timeA;
+    });
   }
 
   public async listPastMeetings(userId: string): Promise<MeetingRecord[]> {

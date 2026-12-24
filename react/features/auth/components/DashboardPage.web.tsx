@@ -155,6 +155,33 @@ export default function DashboardPage() {
         return () => document.removeEventListener('mousedown', handleOutsideClick);
     }, []);
 
+    const sortUpcomingMeetings = (meetings: IMeeting[]) => {
+        const now = Date.now();
+        const freshInstantMs = 2 * 60 * 60 * 1000;
+
+        return [ ...meetings ].sort((a, b) => {
+            const isFreshInstant = (m: IMeeting) =>
+                !m.isScheduled && (now - new Date(m.createdAt).getTime()) <= freshInstantMs;
+            const isPriorityUpcoming = (m: IMeeting) =>
+                Boolean(m.isScheduled && m.scheduledAt) || isFreshInstant(m);
+
+            const aPriority = isPriorityUpcoming(a);
+            const bPriority = isPriorityUpcoming(b);
+
+            if (aPriority && !bPriority) {
+                return -1;
+            }
+            if (!aPriority && bPriority) {
+                return 1;
+            }
+
+            const timeA = new Date(a.scheduledAt || a.createdAt).getTime();
+            const timeB = new Date(b.scheduledAt || b.createdAt).getTime();
+
+            return aPriority ? timeA - timeB : timeB - timeA;
+        });
+    };
+
     const fetchUpcomingMeetings = () => {
         if (!accessToken) return;
         setLoadingUpcoming(true);
@@ -162,7 +189,7 @@ export default function DashboardPage() {
             .getUpcomingMeetings(accessToken)
             .then(data => {
                 if (data?.meetings) {
-                    setUpcomingMeetings(data.meetings);
+                    setUpcomingMeetings(sortUpcomingMeetings(data.meetings));
                 }
             })
             .catch(() => undefined)

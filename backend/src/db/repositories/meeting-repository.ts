@@ -374,28 +374,43 @@ class MeetingRepository {
 
   public async listUpcomingMeetings(userId: string): Promise<MeetingRecord[]> {
     const all = await this.listUserMeetings(userId);
-    const now = new Date();
+    const now = Date.now();
+    const freshInstantThresholdMs = 2 * 60 * 60 * 1000;
+
     return all
       .filter((m) => {
         if (m.status === 'cancelled' || m.series_status === 'cancelled' || m.series_status === 'expired') {
           return false;
         }
         if (m.meeting_type === 'recurring' && m.series_status === 'active') {
-          if (m.expires_at && m.expires_at.getTime() < now.getTime()) return false;
-          if (m.recurrence_end_at && m.recurrence_end_at.getTime() < now.getTime()) return false;
+          if (m.expires_at && m.expires_at.getTime() < now) return false;
+          if (m.recurrence_end_at && m.recurrence_end_at.getTime() < now) return false;
           return true;
         }
         if (m.status === 'ended' || m.series_status === 'ended') return false;
         if (m.is_scheduled && m.scheduled_at) {
-          const endTime = new Date(m.scheduled_at.getTime() + m.duration_minutes * 60 * 1000);
-          return endTime.getTime() >= now.getTime() || m.status === 'active';
+          const endTime = m.scheduled_at.getTime() + m.duration_minutes * 60 * 1000;
+          return endTime >= now || m.status === 'active';
         }
         return m.status === 'active';
       })
       .sort((a, b) => {
+        const isFreshInstant = (m: MeetingRecord) =>
+          !m.is_scheduled && now - m.created_at.getTime() <= freshInstantThresholdMs;
+        const isPriorityUpcoming = (m: MeetingRecord) =>
+          Boolean(m.is_scheduled && m.scheduled_at) || isFreshInstant(m);
+
+        const aPriority = isPriorityUpcoming(a);
+        const bPriority = isPriorityUpcoming(b);
+
+        if (aPriority && !bPriority) return -1;
+        if (!aPriority && bPriority) return 1;
+
         const timeA = a.scheduled_at ? a.scheduled_at.getTime() : a.created_at.getTime();
         const timeB = b.scheduled_at ? b.scheduled_at.getTime() : b.created_at.getTime();
-        return timeA - timeB;
+
+        // Upcoming/live meetings: nearest time first; stale instant rooms: newest first
+        return aPriority ? timeA - timeB : timeB - timeA;
       });
   }
 
@@ -502,9 +517,9 @@ class MeetingRepository {
       const pool = getDatabasePool()!;
       const res = organizationId
         ? await pool.query(
-            'SELECT * FROM meetings WHERE deleted_at IS NULL AND organization_id = $1 ORDER BY created_at DESC',
-            [organizationId]
-          )
+          'SELECT * FROM meetings WHERE deleted_at IS NULL AND organization_id = $1 ORDER BY created_at DESC',
+          [organizationId]
+        )
         : await pool.query('SELECT * FROM meetings WHERE deleted_at IS NULL ORDER BY created_at DESC');
       return res.rows.map((r) => this.normalizeRecord(r));
     }

@@ -440,6 +440,43 @@ describe('Faceonn Meeting Scheduling System Unit & Integration Tests', () => {
       expect(upcoming.length).toBeGreaterThanOrEqual(1);
       expect(upcoming.some((m) => m.title === 'Upcoming Meeting 1')).toBe(true);
     });
+
+    it('orders nearest upcoming scheduled meetings at the top above stale instant meetings', async () => {
+      // Create a stale instant meeting from 2 days ago
+      const staleInstant = await meetingRepository.createMeeting({
+        room_id: 'stale-inst-1',
+        title: 'Old Instant Meeting',
+        owner_user_id: hostUser.id,
+        status: 'active',
+        is_scheduled: false,
+        meeting_type: 'instant',
+      });
+      await meetingRepository.updateMeeting(staleInstant.id, {
+        created_at: new Date(Date.now() - 48 * 3600 * 1000),
+      });
+
+      const laterDate = new Date(Date.now() + 6 * 3600 * 1000).toISOString();
+      const soonerDate = new Date(Date.now() + 1 * 3600 * 1000).toISOString();
+
+      await meetingService.scheduleMeeting(hostUser.id, {
+        title: 'Later Scheduled Meeting',
+        scheduledAt: laterDate,
+        timezone: 'UTC',
+        durationMinutes: 30,
+      });
+
+      await meetingService.scheduleMeeting(hostUser.id, {
+        title: 'Nearest Scheduled Meeting',
+        scheduledAt: soonerDate,
+        timezone: 'UTC',
+        durationMinutes: 30,
+      });
+
+      const upcoming = await meetingService.listUpcomingMeetings(hostUser.id);
+      expect(upcoming[0].title).toBe('Nearest Scheduled Meeting');
+      expect(upcoming[1].title).toBe('Later Scheduled Meeting');
+      expect(upcoming[upcoming.length - 1].title).toBe('Old Instant Meeting');
+    });
   });
 });
 
