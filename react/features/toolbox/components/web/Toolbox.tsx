@@ -233,10 +233,13 @@ export default function Toolbox({
     const containerClassName = `toolbox-content${isMobile || isNarrowLayout ? ' toolbox-content-mobile' : ''}`;
 
     const isCompactLayout = isMobile || isNarrowLayout || videoSpaceWidth < 680;
+    const isVeryCompactLayout = isMobile || isNarrowLayout || videoSpaceWidth < 560;
     const zoomLeftKeys = [ 'microphone', 'camera' ];
-    const zoomCenterKeys = isCompactLayout
-        ? [ 'participants-pane', 'chat', 'desktop' ]
-        : [ 'participants-pane', 'chat', 'reactions', 'desktop' ];
+    const zoomCenterKeys = isVeryCompactLayout
+        ? [ 'participants-pane', 'chat' ]
+        : isCompactLayout
+            ? [ 'participants-pane', 'chat', 'desktop' ]
+            : [ 'participants-pane', 'chat', 'reactions', 'desktop' ];
     const zoomFixedKeys = new Set([ ...zoomLeftKeys, ...zoomCenterKeys, 'hangup', 'overflowmenu' ]);
 
     const filteredAllKeys = Object.keys(allButtons).filter(key =>

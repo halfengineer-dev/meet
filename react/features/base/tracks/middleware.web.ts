@@ -36,6 +36,7 @@ import {
     getTrackByJitsiTrack, isUserInteractionRequiredForUnmute, logTracksForParticipant,
     setTrackMuted
 } from './functions.web';
+import { notifyLocalTrackInterrupted } from './mediaRecovery.web';
 import { ITrack, ITrackOptions } from './types';
 
 import './middleware.any';
@@ -84,6 +85,9 @@ MiddlewareRegistry.register(store => next => action => {
         const result = next(action);
 
         _handleNoDataFromSourceErrors(store, action);
+        if (action.track?.jitsiTrack?.isLocal?.()) {
+            notifyLocalTrackInterrupted(action.track.jitsiTrack);
+        }
 
         return result;
     }
@@ -122,6 +126,8 @@ MiddlewareRegistry.register(store => next => action => {
 
         if (jitsiTrack.getVideoType() === VIDEO_TYPE.DESKTOP) {
             store.dispatch(toggleScreensharing(false));
+        } else {
+            notifyLocalTrackInterrupted(jitsiTrack);
         }
         break;
     }

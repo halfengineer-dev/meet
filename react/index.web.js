@@ -29,17 +29,23 @@ window.addEventListener('unhandledrejection', ev => {
 
 // Workaround for the issue when returning to a page with the back button and
 // the page is loaded from the 'back-forward' cache on iOS which causes nothing
-// to be rendered.
+// to be rendered. Skip reload during an active conference/room so iOS app-switch
+// BFCache restores do not kick the participant out of the live meeting.
 if (Platform.OS === 'ios') {
     window.addEventListener('pageshow', event => {
         // Detect pages loaded from the 'back-forward' cache
         // (https://webkit.org/blog/516/webkit-page-cache-ii-the-unload-event/)
         if (event.persisted) {
-            // Maybe there is a more graceful approach but in the moment of
-            // writing nothing else resolves the issue. I tried to execute our
-            // DOMContentLoaded handler but it seems that the 'onpageshow' event
-            // is triggered only when 'window.location.reload()' code exists.
-            window.location.reload();
+            const conferenceState = window.APP?.store?.getState?.()?.['features/base/conference'];
+            const hasActiveMeeting = Boolean(
+                conferenceState?.conference
+                || conferenceState?.joining
+                || conferenceState?.room
+            );
+
+            if (!hasActiveMeeting) {
+                window.location.reload();
+            }
         }
     });
 }

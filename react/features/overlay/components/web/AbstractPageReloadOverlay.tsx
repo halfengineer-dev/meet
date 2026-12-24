@@ -166,6 +166,11 @@ export default class AbstractPageReloadOverlay<P extends IProps>
         this._interval
             = window.setInterval(
                 () => {
+                    // Do not count down or reload while the tab is hidden in the background on mobile.
+                    if (typeof document !== 'undefined' && document.hidden) {
+                        return;
+                    }
+
                     if (this.state.timeLeft === 0) {
                         if (this._interval) {
                             clearInterval(this._interval);

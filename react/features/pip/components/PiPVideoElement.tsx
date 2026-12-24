@@ -4,8 +4,10 @@ import { makeStyles } from 'tss-react/mui';
 
 import { IReduxState, IStore } from '../../app/types';
 import { getAvatarFont, getAvatarInitialsColor } from '../../base/avatar/components/web/styles';
+import { isMobileBrowser } from '../../base/environment/utils';
 import { browser } from '../../base/lib-jitsi-meet';
 import { getLocalParticipant, getParticipantDisplayName } from '../../base/participants/functions';
+import { getLocalVideoTrack } from '../../base/tracks/functions.any';
 import { getDisplayNameColor } from '../../display-name/components/web/styles';
 import { getThumbnailBackgroundColor } from '../../filmstrip/functions.web';
 import { getLargeVideoParticipant } from '../../large-video/functions';
@@ -50,10 +52,16 @@ const useStyles = makeStyles()(() => {
             top: '-9999px'
         },
         // Safari 26.5.2 was observed to produce black PiP content when this video was positioned offscreen.
+        // Using a tiny 0.01-opacity fixed element ensures mobile WebKit treats it as rendered and PiP-eligible.
         webKitVideo: {
-            ...baseVideoStyle,
+            width: '2px',
+            height: '2px',
+            pointerEvents: 'none' as const,
+            opacity: 0.01,
+            position: 'fixed' as const,
             left: 0,
-            top: 0
+            top: 0,
+            zIndex: -1
         }
     };
 });
@@ -84,17 +92,34 @@ const PiPVideoElement: React.FC = () => {
     const isOnPrejoin = useSelector(isPrejoinPageVisible);
     const localParticipant = useSelector(getLocalParticipant);
     const largeVideoParticipant = useSelector(getLargeVideoParticipant);
+    const isMobile = isMobileBrowser();
 
     // Use local participant during prejoin, otherwise large video participant.
     const participant = isOnPrejoin ? localParticipant : largeVideoParticipant;
 
     // Get appropriate video track based on prejoin state.
-    const videoTrack = useSelector((state: IReduxState) =>
+    const primaryVideoTrack = useSelector((state: IReduxState) =>
         getPiPVideoTrack(state, participant)
     );
+    const localVideoTrack = useSelector((state: IReduxState) =>
+        getLocalVideoTrack(state['features/base/tracks'])
+    );
+
+    // On mobile browsers, if the large-video participant has no active video (e.g. remote camera off),
+    // fall back to the local camera video when unmuted so PiP keeps showing live video and iOS WebKit
+    // maintains background camera capture.
+    const fallbackToLocalVideo = Boolean(
+        isMobile
+        && !isOnPrejoin
+        && shouldShowPiPAvatar(primaryVideoTrack)
+        && localVideoTrack
+        && !localVideoTrack.muted
+    );
+    const effectiveParticipant = fallbackToLocalVideo ? localParticipant : participant;
+    const videoTrack = fallbackToLocalVideo ? localVideoTrack : primaryVideoTrack;
     const displayName = useSelector((state: IReduxState) =>
-        participant?.id
-            ? getParticipantDisplayName(state, participant.id)
+        effectiveParticipant?.id
+            ? getParticipantDisplayName(state, effectiveParticipant.id)
             : ''
     );
     const customAvatarBackgrounds = useSelector((state: IReduxState) =>
@@ -109,7 +134,7 @@ const PiPVideoElement: React.FC = () => {
     const shouldShowAvatar = shouldShowPiPAvatar(videoTrack);
 
     const { canvasStreamRef, publishFrame } = useCanvasAvatar({
-        participant,
+        participant: effectiveParticipant,
         displayName,
         customAvatarBackgrounds,
         backgroundColor: getThumbnailBackgroundColor(theme),
@@ -150,6 +175,9 @@ const PiPVideoElement: React.FC = () => {
             if (canvasStream && videoElement.srcObject !== canvasStream) {
                 videoElement.srcObject = canvasStream;
                 publishFrame();
+                videoElement.play().catch(() => {
+                    // Autoplay may wait for the next user gesture on mobile; handled by interaction priming.
+                });
 
                 // Safari wires the element to a new srcObject asynchronously and silently drops canvas
                 // frames published before that completes: streams never buffer for late sinks (W3C
@@ -183,6 +211,9 @@ const PiPVideoElement: React.FC = () => {
         } else if (videoTrack?.jitsiTrack) {
             // Attach real video track.
             videoTrack.jitsiTrack.attach(videoElement)
+                .then(() => videoElement.play().catch(() => {
+                    // Autoplay may wait for the next user gesture on mobile; handled by interaction priming.
+                }))
                 .catch((error: Error) => {
                     logger.error('Error attaching video track:', error);
                 });
@@ -250,22 +281,20 @@ const PiPVideoElement: React.FC = () => {
             webKitPiPDismissedWhileHiddenRef.current = document.hidden;
 
         };
-        const enterWebKitPiP = async () => {
+        const primePiPPlayback = () => {
+            if (videoElement.paused && videoElement.srcObject) {
+                videoElement.play().catch(() => {
+                    // Ignore autoplay rejections when outside gesture window.
+                });
+            }
+        };
+        const enterWebKitPiP = () => {
             if (enteringWebKitPiP || videoElement.webkitPresentationMode === 'picture-in-picture') {
                 return;
             }
             enteringWebKitPiP = true;
 
             try {
-                if (videoElement.paused) {
-                    // Safari pauses hidden MediaStream videos, but a rejected play() (autoplay policy)
-                    // must not prevent the PiP entry attempt — WebKit does the final eligibility check
-                    // and the playback recovery below resumes playback once PiP is entered.
-                    await videoElement.play()
-                        .catch(error => logger.warn('Failed to play video before entering WebKit PiP:', error));
-                }
-
-                // The tab may have become visible or PiP may have been dismissed while play() was pending.
                 if (!document.hidden || webKitPiPDismissedWhileHiddenRef.current) {
                     return;
                 }
@@ -273,9 +302,28 @@ const PiPVideoElement: React.FC = () => {
                 const hasCurrentMedia = !videoElement.ended
                     && videoElement.readyState >= videoElement.HAVE_CURRENT_DATA;
 
+                // Call webkitSetPresentationMode synchronously while the visibilitychange transition is active
+                // whenever media is ready; awaiting play() first can miss iOS Safari's background transition window.
                 if (hasCurrentMedia
                         && videoElement.webkitSupportsPresentationMode?.('picture-in-picture')) {
+                    if (videoElement.paused) {
+                        videoElement.play().catch(() => {
+                            // Playback recovery below handles resume once in PiP.
+                        });
+                    }
                     videoElement.webkitSetPresentationMode?.('picture-in-picture');
+                } else if (videoElement.paused && videoElement.srcObject) {
+                    void videoElement.play()
+                        .then(() => {
+                            if (document.hidden
+                                    && !webKitPiPDismissedWhileHiddenRef.current
+                                    && !videoElement.ended
+                                    && videoElement.readyState >= videoElement.HAVE_CURRENT_DATA
+                                    && videoElement.webkitSupportsPresentationMode?.('picture-in-picture')) {
+                                videoElement.webkitSetPresentationMode?.('picture-in-picture');
+                            }
+                        })
+                        .catch(error => logger.warn('Failed to play video before entering WebKit PiP:', error));
                 }
             } catch (error) {
                 logger.warn('Failed to enter WebKit Picture-in-Picture:', error);
@@ -301,16 +349,21 @@ const PiPVideoElement: React.FC = () => {
 
             if (document.hidden) {
                 if (!webKitPiPDismissedWhileHiddenRef.current) {
-                    void enterWebKitPiP();
+                    enterWebKitPiP();
                 }
             } else {
                 webKitPiPDismissedWhileHiddenRef.current = false;
                 exitWebKitPiP();
             }
         };
+        const onPageHide = (event: PageTransitionEvent) => {
+            if (event.persisted && !webKitPiPDismissedWhileHiddenRef.current) {
+                enterWebKitPiP();
+            }
+        };
         const onPlaying = (event: Event) => {
             if (event.isTrusted && document.hidden && !webKitPiPDismissedWhileHiddenRef.current) {
-                void enterWebKitPiP();
+                enterWebKitPiP();
             }
         };
         const onWebKitPresentationModeChanged = () => {
@@ -323,12 +376,18 @@ const PiPVideoElement: React.FC = () => {
         };
 
         document.addEventListener('visibilitychange', onVisibilityChange);
+        window.addEventListener('pagehide', onPageHide);
+        document.addEventListener('pointerdown', primePiPPlayback, { passive: true });
+        document.addEventListener('touchstart', primePiPPlayback, { passive: true });
         videoElement.addEventListener('pause', resumeWebKitPiPPlayback);
         videoElement.addEventListener('playing', onPlaying);
         videoElement.addEventListener('webkitpresentationmodechanged', onWebKitPresentationModeChanged);
 
         return () => {
             document.removeEventListener('visibilitychange', onVisibilityChange);
+            window.removeEventListener('pagehide', onPageHide);
+            document.removeEventListener('pointerdown', primePiPPlayback);
+            document.removeEventListener('touchstart', primePiPPlayback);
             videoElement.removeEventListener('pause', resumeWebKitPiPPlayback);
             videoElement.removeEventListener('playing', onPlaying);
             videoElement.removeEventListener('webkitpresentationmodechanged', onWebKitPresentationModeChanged);
@@ -396,11 +455,11 @@ const PiPVideoElement: React.FC = () => {
 
     /**
      * Effect: Web browsers without Document PiP (and non-WebKit / non-Electron):
-     * Attempt automatic Video PiP when switching tabs (`document.hidden`), cleanly
-     * backing off without retrying if the browser denies non-gesture PiP.
+     * Enable autoPictureInPicture and MediaSession enterpictureinpicture (for Android Chrome),
+     * plus fallback Video PiP on tab switches (`document.hidden`).
      */
     useEffect(() => {
-        const videoElement = videoRef.current;
+        const videoElement = videoRef.current as (HTMLVideoElement & { autoPictureInPicture?: boolean; }) | null;
 
         if (!videoElement
                 || browser.isWebKitBased()
@@ -411,21 +470,60 @@ const PiPVideoElement: React.FC = () => {
             return;
         }
 
+        videoElement.autoPictureInPicture = true;
+
+        const primePlayback = () => {
+            if (videoElement.paused && videoElement.srcObject) {
+                videoElement.play().catch(() => {
+                    // Ignore autoplay restrictions before interaction.
+                });
+            }
+        };
+
+        const syncPlaybackState = () => {
+            if ('mediaSession' in navigator) {
+                try {
+                    navigator.mediaSession.playbackState = videoElement.paused ? 'paused' : 'playing';
+                } catch {
+                    // Ignore unsupported playbackState updates.
+                }
+            }
+        };
+
+        const requestVideoPiP = () => {
+            if (document.pictureInPictureElement || videoElement.readyState < 1) {
+                return;
+            }
+
+            videoElement.requestPictureInPicture().catch((err: Error) => {
+                if (err?.name === 'NotAllowedError') {
+                    autoPipDeniedRef.current = true;
+                    logger.info('Browser blocked automatic Video PiP on tab switch; manual PiP toolbar toggle remains available');
+                } else {
+                    logger.debug('Automatic Video PiP request skipped:', err?.message || err);
+                }
+            });
+        };
+
+        let mediaSessionEnterRegistered = false;
+
+        if ('mediaSession' in navigator && typeof navigator.mediaSession?.setActionHandler === 'function') {
+            try {
+                navigator.mediaSession.setActionHandler('enterpictureinpicture', () => {
+                    requestVideoPiP();
+                });
+                mediaSessionEnterRegistered = true;
+            } catch (error) {
+                logger.debug('MediaSession enterpictureinpicture not supported for Video PiP:', error);
+            }
+        }
+
         const onVisibilityChange = () => {
             if (document.hidden) {
-                if (autoPipDeniedRef.current
-                        || document.pictureInPictureElement
-                        || videoElement.readyState < 1) {
+                if (autoPipDeniedRef.current) {
                     return;
                 }
-                videoElement.requestPictureInPicture().catch((err: Error) => {
-                    if (err?.name === 'NotAllowedError') {
-                        autoPipDeniedRef.current = true;
-                        logger.info('Browser blocked automatic Video PiP on tab switch; manual PiP toolbar toggle remains available');
-                    } else {
-                        logger.debug('Automatic Video PiP request skipped:', err?.message || err);
-                    }
-                });
+                requestVideoPiP();
             } else {
                 autoPipDeniedRef.current = false;
                 if (document.pictureInPictureElement === videoElement) {
@@ -434,10 +532,24 @@ const PiPVideoElement: React.FC = () => {
             }
         };
 
+        syncPlaybackState();
         document.addEventListener('visibilitychange', onVisibilityChange);
+        document.addEventListener('pointerdown', primePlayback, { passive: true });
+        document.addEventListener('touchstart', primePlayback, { passive: true });
+        videoElement.addEventListener('playing', syncPlaybackState);
 
         return () => {
             document.removeEventListener('visibilitychange', onVisibilityChange);
+            document.removeEventListener('pointerdown', primePlayback);
+            document.removeEventListener('touchstart', primePlayback);
+            videoElement.removeEventListener('playing', syncPlaybackState);
+            if (mediaSessionEnterRegistered) {
+                try {
+                    navigator.mediaSession.setActionHandler('enterpictureinpicture', null);
+                } catch {
+                    // Ignore cleanup errors.
+                }
+            }
         };
     }, [ dispatch, pipAllowedByConfig ]);
 

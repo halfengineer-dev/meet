@@ -52,6 +52,18 @@ export function isPiPEnabled(pipConfig?: { disabled?: boolean; enableBrowserPiP?
  * @returns {boolean} - True if the browser supports Picture-in-Picture.
  */
 export function isPiPSupportedByBrowser(): boolean {
-    return 'documentPictureInPicture' in window
-        || Boolean(document.pictureInPictureEnabled);
+    if ('documentPictureInPicture' in window || Boolean(document.pictureInPictureEnabled)) {
+        return true;
+    }
+
+    if (typeof document !== 'undefined') {
+        const probeVideo = document.createElement('video') as HTMLVideoElement & {
+            webkitSupportsPresentationMode?: (mode: string) => boolean;
+        };
+
+        return typeof probeVideo.webkitSupportsPresentationMode === 'function'
+            && probeVideo.webkitSupportsPresentationMode('picture-in-picture');
+    }
+
+    return false;
 }

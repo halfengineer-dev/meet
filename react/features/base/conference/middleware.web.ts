@@ -16,6 +16,7 @@ import { IGUMPendingState } from '../media/types';
 import MiddlewareRegistry from '../redux/MiddlewareRegistry';
 import { replaceLocalTrack } from '../tracks/actions.any';
 import { getLocalTracks } from '../tracks/functions.any';
+import { startMediaRecovery, stopMediaRecovery } from '../tracks/mediaRecovery.web';
 
 import {
     CONFERENCE_FAILED,
@@ -142,6 +143,7 @@ MiddlewareRegistry.register(store => next => action => {
         }
 
         requestWakeLock();
+        startMediaRecovery(store);
 
         break;
     }
@@ -182,6 +184,7 @@ MiddlewareRegistry.register(store => next => action => {
         }
 
         releaseScreenLock();
+        stopMediaRecovery();
         document.removeEventListener('visibilitychange', onVisibilityChange);
         window.removeEventListener('pagehide', onPageHide);
         window.removeEventListener('pageshow', onPageShow);
@@ -191,6 +194,7 @@ MiddlewareRegistry.register(store => next => action => {
     case CONFERENCE_LEFT:
     case KICKED_OUT:
         releaseScreenLock();
+        stopMediaRecovery();
         document.removeEventListener('visibilitychange', onVisibilityChange);
         window.removeEventListener('pagehide', onPageHide);
         window.removeEventListener('pageshow', onPageShow);

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { IReduxState, IStore } from '../app/types';
+import { isMobileBrowser } from '../base/environment/utils';
 import IconUserSVG from '../base/icons/svg/user.svg?raw';
 import { browser } from '../base/lib-jitsi-meet';
 import { IParticipant } from '../base/participants/types';
@@ -9,6 +10,7 @@ import { TILE_ASPECT_RATIO } from '../filmstrip/constants';
 
 import { hidePiP, openDocumentPiP } from './actions';
 import PiPTriggerButton from './components/web/PiPTriggerButton';
+import { isPiPSupportedByBrowser } from './external-api.shared';
 import {
     isDocumentPiPSupported,
     renderAvatarOnCanvas,
@@ -228,6 +230,19 @@ export function useCanvasAvatar(options: IUseCanvasAvatarOptions): IUseCanvasAva
             displayNameColor
         ).then(publishFrame)
             .catch((error: Error) => logger.error('Error rendering avatar on canvas:', error));
+
+        // On WebKit / mobile browsers, a 0-fps static canvas stops producing frames after the initial paint,
+        // which can cause Safari/Chrome to treat the video element as stalled and refuse automatic PiP.
+        // Republish periodically while avatar mode is active so the stream stays alive for PiP.
+        if (browser.isWebKitBased() || isMobileBrowser()) {
+            const keepAliveInterval = window.setInterval(() => {
+                publishFrame();
+            }, 1000);
+
+            return () => {
+                window.clearInterval(keepAliveInterval);
+            };
+        }
     }, [ participant?.loadableAvatarUrl, participant?.loadableAvatarUrlUseCORS, participant?.name, displayName, customAvatarBackgrounds, backgroundColor, fontFamily, initialsColor, displayNameColor, shouldShowAvatar, publishFrame ]);
 
     return {
@@ -328,7 +343,7 @@ export function usePipToggleButton() {
         state['features/base/config'].pip?.showToolbarButton !== false && shouldShowPiP(state));
 
     return !browser.isElectron() && visible
-        && (isDocumentPiPSupported() || Boolean(document.pictureInPictureEnabled))
+        && isPiPSupportedByBrowser()
         ? togglePiP
         : undefined;
 }

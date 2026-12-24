@@ -71,14 +71,26 @@
     min-width: 0;
 }
 
+.zoom-topbar-left {
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+
+.zoom-topbar-right {
+    flex-shrink: 0;
+}
+
 .zoom-topbar-badges {
     display: flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
 }
 
 .zoom-meeting-info-wrap {
     position: relative;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .zoom-meeting-title-pill {
@@ -95,7 +107,7 @@
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    max-width: 340px;
+    max-width: min(340px, 100%);
     transition: background-color 0.15s ease, border-color 0.15s ease;
 
     &:hover,
@@ -263,12 +275,14 @@
 
 .zoom-layout-wrapper #new-toolbox.zoom-toolbox {
     position: absolute !important;
-    bottom: -76px !important;
+    bottom: calc(-76px - env(safe-area-inset-bottom, 0px)) !important;
     left: 0;
     right: 0;
     width: 100%;
-    height: 64px;
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
     min-height: 64px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
     opacity: 0;
     background-color: rgba(26, 26, 28, 0.94) !important;
     backdrop-filter: blur(10px);
@@ -329,6 +343,12 @@
         display: flex;
         align-items: center;
         gap: 6px;
+        min-width: 0;
+    }
+
+    .zoom-toolbox-left,
+    .zoom-toolbox-right {
+        flex-shrink: 0;
     }
 
     .zoom-toolbox-center {
@@ -339,6 +359,8 @@
         @media (max-width: 880px) {
             position: static;
             transform: none;
+            flex: 1 1 auto;
+            justify-content: center;
         }
     }
 
@@ -564,6 +586,105 @@
                 fill: #E12D4D !important;
             }
         }
+    }
+
+    @media (max-width: 680px) {
+        .toolbox-content-items.zoom-toolbox-items {
+            padding: 0 8px;
+            gap: 2px;
+        }
+
+        .zoom-toolbox-group {
+            gap: 2px;
+        }
+
+        .toolbox-button,
+        .zoom-toolbar-btn {
+            min-width: 42px;
+            height: 48px;
+            padding: 4px 5px;
+            gap: 2px;
+        }
+
+        .zoom-toolbar-label {
+            font-size: 10px;
+            line-height: 12px;
+        }
+
+        .settings-button-container {
+            padding-right: 11px;
+
+            .toolbox-button {
+                min-width: 38px;
+                padding: 4px;
+            }
+        }
+
+        .zoom-participants-btn-wrap {
+            .toolbox-icon {
+                padding-right: 8px;
+            }
+
+            > span:last-child {
+                top: 5px !important;
+                right: 4px !important;
+                font-size: 10px !important;
+            }
+        }
+
+        .zoom-toolbox-right .toolbox-button {
+            min-width: 44px;
+            padding: 4px 8px;
+        }
+    }
+
+    @media (max-width: 440px) {
+        .toolbox-content-items.zoom-toolbox-items {
+            padding: 0 6px;
+        }
+
+        .zoom-toolbox-group {
+            gap: 1px;
+        }
+
+        .toolbox-button,
+        .zoom-toolbar-btn {
+            min-width: 36px;
+            padding: 4px 4px;
+        }
+
+        .settings-button-container {
+            padding-right: 9px;
+
+            .toolbox-button {
+                min-width: 34px;
+                padding: 4px 2px;
+            }
+        }
+
+        .zoom-toolbox-right .toolbox-button {
+            min-width: 42px;
+            padding: 4px 6px;
+        }
+    }
+}
+
+@media (max-width: 580px) {
+    .zoom-topbar {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        gap: 6px;
+    }
+
+    .zoom-meeting-title-pill {
+        padding: 0 8px;
+        font-size: 12px;
+    }
+
+    .zoom-view-btn {
+        padding: 0 8px;
+        font-size: 12px;
     }
 }
 
