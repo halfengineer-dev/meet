@@ -44,8 +44,8 @@ body:has(.faceonn-auth-page) {
   width: 100% !important;
   height: auto !important;
   min-height: 100% !important;
-  background-color: #0b0f19 !important;
-  color: #ffffff !important;
+  background-color: #f6f7f9 !important;
+  color: #111827 !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
   overflow: visible !important;
@@ -64,16 +64,14 @@ body:has(.faceonn-auth-page) {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #f8f9ff;
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #0f172a;
+  background-color: #f6f7f9;
+  font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #111827;
 }
 
 .faceonn-auth-navbar {
-  background: rgba(18, 14, 46, 0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
   padding: 14px 28px;
   display: flex;
   align-items: center;
@@ -87,7 +85,7 @@ body:has(.faceonn-auth-page) {
 }
 
 .faceonn-auth-logo img {
-  height: 38px;
+  height: 32px;
   width: auto;
 }
 
@@ -101,55 +99,61 @@ body:has(.faceonn-auth-page) {
 
 .faceonn-auth-card {
   background: #ffffff;
-  border-radius: 20px;
-  box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.12), 0 0 1px 1px rgba(15, 23, 42, 0.04);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 8px 24px -8px rgba(16, 24, 40, 0.08);
   width: 100%;
-  max-width: 440px;
-  padding: 36px 32px;
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  max-width: 420px;
+  padding: 32px 28px;
+  border: 1px solid #e5e7eb;
 }
 
 .faceonn-auth-header {
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
+}
+
+.faceonn-auth-header.left {
+  text-align: left;
 }
 
 .faceonn-auth-title {
   font-size: 24px;
   font-weight: 700;
-  color: #0f172a;
-  margin: 0 0 8px 0;
-  letter-spacing: -0.02em;
+  color: #111827;
+  margin: 0 0 6px 0;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
 }
 
 .faceonn-auth-subtitle {
-  font-size: 14px;
-  color: #64748b;
+  font-size: 13.5px;
+  color: #6b7280;
   margin: 0;
+  line-height: 1.5;
 }
 
 .faceonn-auth-error {
   background: #fef2f2;
   border: 1px solid #fecaca;
   color: #b91c1c;
-  padding: 10px 14px;
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
   font-size: 13px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .faceonn-form-group {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .faceonn-form-label {
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: #374151;
   margin-bottom: 6px;
 }
 
@@ -161,38 +165,49 @@ body:has(.faceonn-auth-page) {
 
 .faceonn-input {
   width: 100%;
-  padding: 11px 14px;
-  border-radius: 10px;
-  border: 1px solid #cbd5e1;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
   font-size: 14px;
   font-family: inherit;
-  color: #0f172a;
+  color: #111827;
   background: #ffffff;
-  transition: all 0.2s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   outline: none;
   box-sizing: border-box;
 }
 
+.faceonn-input.faceonn-input-with-icon {
+  padding-right: 40px;
+}
+
+.faceonn-input::placeholder {
+  color: #9ca3af;
+}
+
 .faceonn-input:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
 }
 
 .faceonn-input-icon-btn {
   position: absolute;
-  right: 12px;
+  right: 10px;
   background: none;
   border: none;
-  color: #94a3b8;
+  color: #6b7280;
   cursor: pointer;
   padding: 4px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .faceonn-input-icon-btn:hover {
-  color: #475569;
+  color: #111827;
+  background: #f3f4f6;
 }
 
 .faceonn-strength-container {
@@ -209,7 +224,7 @@ body:has(.faceonn-auth-page) {
 .faceonn-strength-bar {
   flex: 1;
   border-radius: 2px;
-  background: #e2e8f0;
+  background: #e5e7eb;
   transition: background 0.3s ease;
 }
 
@@ -220,56 +235,306 @@ body:has(.faceonn-auth-page) {
 
 .faceonn-strength-label {
   font-size: 11px;
-  color: #64748b;
+  color: #6b7280;
   display: flex;
   justify-content: space-between;
 }
 
 .faceonn-btn-primary {
   width: 100%;
-  padding: 12px;
-  border-radius: 10px;
-  border: none;
-  background: linear-gradient(135deg, #5b50f6 0%, #8b5cf6 100%);
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: #1d4ed8;
   color: #ffffff;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(91, 80, 246, 0.35);
-  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px rgba(29, 78, 216, 0.2);
+  transition: background-color 0.15s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-top: 24px;
+  margin-top: 20px;
 }
 
 .faceonn-btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(91, 80, 246, 0.45);
+  background: #1e40af;
 }
 
 .faceonn-btn-primary:disabled {
-  opacity: 0.65;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
 .faceonn-auth-footer {
   text-align: center;
-  margin-top: 24px;
-  font-size: 13px;
-  color: #64748b;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #e5e7eb;
+  font-size: 12.5px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+.faceonn-auth-footer.left {
+  text-align: left;
 }
 
 .faceonn-auth-footer a {
-  color: #5b50f6;
+  color: #1d4ed8;
   font-weight: 600;
   text-decoration: none;
 }
 
 .faceonn-auth-footer a:hover {
   text-decoration: underline;
+}
+
+/* Split Enterprise Login Layout */
+.faceonn-auth-page.faceonn-login-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  min-height: 100vh;
+  background: #ffffff;
+}
+
+.faceonn-login-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ffffff;
+  padding: 24px 36px;
+  min-width: 0;
+}
+
+.faceonn-login-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.faceonn-login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.faceonn-login-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  object-fit: cover;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+
+.faceonn-login-brand-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #111827;
+}
+
+.faceonn-login-home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5563;
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.faceonn-login-home-link:hover {
+  background: #f9fafb;
+  color: #111827;
+}
+
+.faceonn-login-form-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 0;
+}
+
+.faceonn-login-form-box {
+  width: 100%;
+  max-width: 380px;
+}
+
+.faceonn-login-bottom-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.faceonn-login-bottom-note .dot {
+  color: #d1d5db;
+}
+
+/* Right Enterprise Panel */
+.faceonn-login-aside {
+  position: relative;
+  background: #0f172a;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 44px;
+  border-left: 1px solid #1e293b;
+  overflow: hidden;
+}
+
+.faceonn-login-aside-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.faceonn-login-aside-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+}
+
+.faceonn-login-eyebrow {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #60a5fa;
+  margin-bottom: 12px;
+}
+
+.faceonn-login-aside-title {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  margin: 0 0 12px 0;
+}
+
+.faceonn-login-aside-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #94a3b8;
+  margin: 0 0 28px 0;
+}
+
+.faceonn-login-spec-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+}
+
+.spec-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-bottom: 1px solid #1e293b;
+  background: rgba(30, 41, 59, 0.5);
+}
+
+.spec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3b82f6;
+}
+
+.spec-card-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.spec-card-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.spec-card-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.85);
+}
+
+.spec-card-item:last-child {
+  border-bottom: none;
+}
+
+.spec-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  color: #60a5fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.spec-card-item strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f8fafc;
+  margin-bottom: 2px;
+}
+
+.spec-card-item span {
+  display: block;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+
+.faceonn-login-aside-footer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 20px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+@media (max-width: 960px) {
+  .faceonn-auth-page.faceonn-login-split {
+    grid-template-columns: 1fr;
+  }
+  .faceonn-login-aside {
+    display: none;
+  }
+  .faceonn-login-main {
+    padding: 20px;
+  }
 }
 
 /* ==========================================================================

@@ -94,21 +94,13 @@ export default function SignUpPage() {
     return (
         <div className="faceonn-auth-page">
             <header className="faceonn-auth-navbar">
-                <a href="/" className="faceonn-auth-logo">
-                    <img src="images/faceonn-neon-logo.png" alt="Faceonn" />
+                <a href="/" className="faceonn-login-brand">
+                    <img src="images/app-icon-no-text.png" alt="" className="faceonn-login-brand-mark" />
+                    <span className="faceonn-login-brand-name">Faceonn</span>
                 </a>
                 <a
                     href={loginLink}
-                    style={{
-                        color: '#ffffff',
-                        fontSize: '14px',
-                        fontWeight: 600,
-                        textDecoration: 'none',
-                        background: 'rgba(255, 255, 255, 0.08)',
-                        padding: '8px 18px',
-                        borderRadius: '20px',
-                        border: '1px solid rgba(255, 255, 255, 0.22)'
-                    }}>
+                    className="faceonn-login-home-link">
                     Sign In
                 </a>
             </header>
